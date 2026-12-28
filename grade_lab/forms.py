@@ -111,12 +111,12 @@ def setup_html(con) -> str:
     rows = ""
     for i, s in enumerate(ss, 1):
         state = (f"<span class='slot on'>✓ 마침</span><div class='na' style='font-size:12.5px;margin-top:3px'>{E(s['have'])}</div>" if s["have"]
-                 else f"<span class='slot off'>{'할 일' if s['need'] else '선택'}</span>")
+                 else "<span class='slot off'>할 일</span>" if s["need"] else "<span class='slot' style='border:1px solid var(--line);color:var(--muted)'>안 해도 됨</span>")
         rows += (f"<tr><td class='l'><b>{i}. {s['t']}</b><div class='sub' style='margin:2px 0 0;white-space:normal'>{s['how']}</div></td>"
                  f"<td class='l' style='white-space:normal;min-width:120px'>{state}<div style='margin-top:6px'><a href='{s['href']}'>{s['go']} 열기</a></div></td></tr>")
     head = f"꼭 할 일이 {n}가지 남았습니다. 위에서부터 차례로 하면 됩니다." if n else "꼭 할 일을 모두 마쳤습니다."
     return ("<h1>처음 설정</h1>" + f"<p class='sub'>{head}</p><div class='tablewrap'><table><tr><th class='l'>할 일</th><th class='l'>지금</th></tr>{rows}</table></div>"
-            "<div class='card' style='margin-top:14px'><b>넣기 전에 확인해 주세요</b><ul class='facts' style='margin-top:8px'>"
+            "<div class='card' style='margin-top:14px'><b>넣기 전에 확인해 주세요</b><ul class='facts prose' style='margin-top:8px'>"
             "<li class='info'>학생 성적은 이 컴퓨터의 '성적자료' 폴더에만 저장됩니다. 학교 개인정보 담당 선생님께 사용을 먼저 확인받으세요.</li>"
             "<li class='info'>처음에는 <b>한 반만</b> 넣어 나이스 화면의 등급과 같은지 견주어 보세요. 다르면 나머지를 넣지 말고 알려 주세요.</li>"
             "<li class='info'>석차등급은 2022 개정 교육과정의 5등급 기준(누적 10·34·66·90%)으로 계산합니다. 학생부 PDF를 넣으면 학생부에 적힌 등급을 먼저 씁니다.</li></ul></div>")

@@ -135,6 +135,24 @@ class Web(unittest.TestCase):
         self.assertNotIn("<script>'", h)
         self.assertIn("찾는 학과가 없습니다", h)
 
+        q = f"/student?uid={self.uid}&rq=%EB%8C%80"
+        h = self.get(self.hr, q + "&rs=rate")[1]
+        self.assertIn("rs=rate#course' aria-current=true>충족률 높은 순", h)
+        self.assertIn("<b>✕</b> 안 들음(지난 학년 과목)", h)
+        self.assertIn("모집요강 원문을 확인해 주세요", h)
+        self.assertIn("rs=name#course' aria-current=true>대학 가나다순", self.get(self.hr, q + "&rs=%3Cx")[1])
+
+    def test_sort_by_rate_before_limit(self):
+        row = lambda u, core: {"univ": u, "unit": "생명과학과", "college": "", "core": core, "rec": "", "note": ""}  # noqa: E731
+        rows = [row(f"가{i:02d}대", "화학, 물리학") for i in range(courses.MAX_FOUND)]
+        rows += [row("하대", "생명과학, 화학"), row("파대", "생명과학"), row("타대", "생명과학, 대수"), row("거대", "생명과학"), row("고대", "")]
+        tk = {courses.N(s): {"name": s, "label": "", "done": True} for s in ("생명과학", "대수")}
+        got, n = courses.found_cards(rows, "생명", tk, {}, 2)
+        self.assertEqual((n, len(got), got[0]["univ"]), (45, courses.MAX_FOUND, "가00대"))
+        got, n = courses.found_cards(rows, "생명", tk, {}, 2, by_rate=True)      # 가나다순으로는 뒤에 밀려 잘리던 대학도 앞에 온다
+        self.assertEqual((n, len(got), [m["univ"] for m in got[:5]]), (45, courses.MAX_FOUND, ["거대", "파대", "타대", "하대", "가00대"]))
+        self.assertNotIn("고대", [m["univ"] for m in got])
+
 
 if __name__ == "__main__":
     unittest.main()

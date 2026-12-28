@@ -34,7 +34,7 @@ OPTIONS = [  # (키, 이름, 기본으로 켬)
     ("sign", "학부모 확인 서명 칸", True),
 ]
 
-LIGHT = """--bg:#fffdfb;--surface:#ffffff;--ink:#1a2140;--ink-2:#4a5070;--muted:#7a7f98;--line:#e4e0e9;--grid:#eeebf1;--sunk:#f3f0f5;
+LIGHT = """--bg:#fffdfb;--surface:#ffffff;--ink:#1a2140;--ink-2:#4a5070;--muted:#686d86;--line:#e4e0e9;--grid:#eeebf1;--sunk:#f3f0f5;
 --navy:#2c4a9a;--rose:#d0477b;--navy-soft:#e8edf8;--rose-soft:#fbe9f0;--rose-ink:#8c2350;--gt-dark:#ffffff;--gt-light:#1a2140;
 --g1:#18265c;--g2:#253f88;--g3:#3a59a8;--g4:#5a78bd;--g5:#829cd1;--g6:#a9bce2;--g7:#cbd7ee;--g8:#e2e9f6;--g9:#eff3fa;
 --r1:#7e1d46;--r2:#b03566;--r3:#d4648f;--r4:#ea9fbb;--r5:#f6d4e1;color-scheme:light"""
@@ -48,7 +48,7 @@ CSS = """
 .paper{""" + LIGHT + """;width:794px;min-height:1123px;margin:0 auto;background:var(--bg);color:var(--ink);border-radius:4px;
   box-shadow:0 10px 30px rgba(20,25,50,.12),0 0 0 1px rgba(20,25,50,.06);padding:30px 44px;position:relative;font-size:13.5px;word-break:keep-all;overflow-wrap:anywhere}
 .paper .card{background:transparent;border:0;padding:0;border-radius:0}
-.paper svg text{fill:#7a7f98}
+.paper svg text{fill:#686d86}
 .paper .ptop{display:flex;justify-content:space-between;align-items:flex-start;border-bottom:2px solid #1a2140;padding-bottom:14px}
 .paper .ptop .k{font-size:11px;letter-spacing:.16em;font-weight:700;color:#c23e70}
 .paper h4{font-family:"Noto Serif KR","Batang",serif;font-size:30px;margin:4px 0 0;line-height:1.15}
@@ -72,9 +72,9 @@ CSS = """
 .paper .homes b{display:block;font-size:12px;color:#2c4a9a;margin-bottom:3px}
 .paper .sign{display:inline-flex;gap:8px;font-size:12.5px;color:#4a5070;align-items:flex-end}
 .paper .sign span{border-bottom:1px solid #b7bbd0;min-width:120px;display:inline-block}
-.paper .foot{margin-top:10px;display:flex;justify-content:space-between;align-items:flex-end;gap:16px;font-size:10.5px;color:#868aa2;border-top:1px solid #e4e0e9;padding-top:10px}
+.paper .foot{margin-top:10px;display:flex;justify-content:space-between;align-items:flex-end;gap:16px;font-size:10.5px;color:#686d86;border-top:1px solid #e4e0e9;padding-top:10px}
 .paper .mx{border-spacing:2px}
-.paper .mx td{height:22px;font-size:12px;min-width:44px;padding:1px 4px}.paper .mx td small{font-size:8.5px;display:inline;margin-left:3px}
+.paper .mx td{height:22px;font-size:12px;min-width:44px;padding:1px 4px}.paper .mx td small{font-size:10px;display:inline;margin-left:3px}
 .paper .mx th{font-size:10.5px;padding:2px 4px}.paper .mx td.area{min-width:64px}
 .paper .table-note{display:none}
 .paper .ramp{margin-top:6px}
@@ -181,11 +181,12 @@ def render(con, pf, o, fs, dg, user):
     opts = "".join(f"<label><input type='checkbox' data-k='{k}'{' checked' if on else ''}> {E(t)}</label>" for k, t, on in OPTIONS)
     # 내용이 많아 A4(약 1120px)를 넘으면 글자·그래프를 함께 조금 줄여 한 장에 맞춘다(인쇄 직전에도 다시 맞춤)
     script = ("<script>(function(){const box=[...document.querySelectorAll('.opts input')];const P=document.getElementById('paper');"
-              "function fit(){P.style.zoom='';P.style.minHeight='0';const h=P.scrollHeight;P.style.minHeight='';"
-              "P.style.zoom=h>1110?String(Math.max(0.78,1110/h)):'';}"
+              "let pr=false;function fit(){P.style.zoom='';P.style.minHeight='0';const h=P.scrollHeight;P.style.minHeight='';let z=h>1110?Math.max(0.78,1110/h):1;"
+              # 휴대전화에서는 종이 전체가 보이게 줄인다(인쇄할 때는 원래 크기)
+              "if(!pr&&innerWidth<=640)z=Math.min(z,P.parentNode.clientWidth/794);P.style.zoom=z<1?String(z):'';}"
               "function sync(){box.forEach(b=>document.querySelectorAll(`[data-opt='${b.dataset.k}']`).forEach(s=>{s.classList.toggle('off',!b.checked);"
               "s.style.display=b.checked?'':'none';}));fit();}box.forEach(b=>b.addEventListener('change',sync));"
-              "P.addEventListener('input',fit);window.addEventListener('beforeprint',fit);sync();})();</script>")
+              "P.addEventListener('input',fit);window.addEventListener('beforeprint',()=>{pr=true;fit();});window.addEventListener('afterprint',()=>{pr=false;fit();});sync();})();</script>")
     return (f"<div class='noprint'><h1>가정 통신문</h1><p class='sub'>넣을 내용을 고른 뒤 <b>Ctrl+P</b>(인쇄)로 종이나 PDF로 뽑으세요. "
             "인쇄 창에서 '배경 그래픽'을 켜면 색이 나옵니다. 담임 의견은 아래 종이에서 바로 고칠 수 있습니다(저장되지는 않습니다).</p></div>"
             f"<div class='rep'><aside class='card opts-col'><b>넣을 내용</b><div class='opts' style='margin-top:6px'>{opts}</div>"

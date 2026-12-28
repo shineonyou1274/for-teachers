@@ -117,9 +117,11 @@ def facts(exams_: list[dict], extra: list[dict] | None = None, easy_loss_areas=(
                             "text": f"{area} {k}회 연속 {kind} ({path}등급)"})
             else:
                 step = abs(gs[-1] - gs[-2])
+                many = {1: "한", 2: "두", 3: "세", 4: "네"}.get(step)      # '1등급 상승'은 1등급이 됐다는 말로 읽힌다
                 tone = "up" if kind == "상승" else ("down" if step >= 2 else "info")   # 한 번 1등급 하락은 참고로
+                how = f"{many} 등급" if many else f"{step}등급"
                 out.append({"area": area, "tone": tone,
-                            "text": f"{area} 지난 시험보다 {step}등급 {kind} ({path}등급)"})
+                            "text": f"{area} 지난 시험보다 {how} {kind} ({path}등급)"})
     for area, cuts in ABS_CUTS.items():
         a = last["areas"].get(area)
         if not a or a["raw"] is None or a["grade"] is None:

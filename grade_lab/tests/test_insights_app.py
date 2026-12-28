@@ -45,8 +45,8 @@ class Facts(unittest.TestCase):
 
     def test_grade_changes_tone(self):
         f = self.texts([ex("a", {"수학": g(3), "국어": g(3)}), ex("b", {"수학": g(4), "국어": g(5)})])
-        self.assertEqual(f["수학 지난 시험보다 1등급 하락 (3→4등급)"], "info")   # 한 번 1등급 하락은 참고
-        self.assertEqual(f["국어 지난 시험보다 2등급 하락 (3→5등급)"], "down")
+        self.assertEqual(f["수학 지난 시험보다 한 등급 하락 (3→4등급)"], "info")   # 한 번 1등급 하락은 참고
+        self.assertEqual(f["국어 지난 시험보다 두 등급 하락 (3→5등급)"], "down")
 
     def test_absolute_boundaries(self):
         f = self.texts([ex("a", {"영어": g(3, 78), "한국사": g(2, 35)})])
@@ -179,6 +179,13 @@ class Screens(unittest.TestCase):
             self.assertNotEqual(port, busy)
         finally:
             other.close()
+
+
+class StyleTest(unittest.TestCase):
+    def test_page_wrapper_not_styled_by_other_module(self):
+        """반 통계 전체를 감싸는 .st를 다른 화면의 표시 모양이 덮으면 글이 줄바꿈되지 않고 옆으로 넘친다."""
+        import univlook
+        self.assertNotRegex(univlook.CSS, r"(?m)(^|[},])\s*\.st\b")
 
 
 if __name__ == "__main__":

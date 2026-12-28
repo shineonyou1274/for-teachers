@@ -48,9 +48,9 @@ CSS = """
 .sw{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:12px;margin-top:12px}
 .sw .box{border-radius:14px;padding:14px 16px}
 .sw .good{background:var(--good-soft)} .sw .weak{background:var(--warn-soft)}
-.tabbar{position:sticky;top:0;z-index:4;display:flex;gap:8px;flex-wrap:wrap;margin:40px 0 16px;padding:8px 0;background:var(--bg)}
-.tabbar button{font:inherit;font-size:14.5px;font-weight:600;border:1px solid var(--line);background:var(--surface);color:var(--ink);padding:10px 12px;border-radius:10px;cursor:pointer;
-  flex:1 1 auto;text-align:center;white-space:nowrap;box-shadow:0 1px 0 var(--line),0 2px 5px rgba(20,25,50,.06)}
+.tabbar{position:sticky;top:0;z-index:4;display:flex;gap:6px;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:thin;margin:40px 0 16px;padding:8px 0;background:var(--bg)}
+.tabbar button{font:inherit;font-size:14.5px;font-weight:600;border:1px solid var(--line);background:var(--surface);color:var(--ink);padding:10px 9px;border-radius:10px;cursor:pointer;
+  flex:1 0 auto;text-align:center;white-space:nowrap;box-shadow:0 1px 0 var(--line),0 2px 5px rgba(20,25,50,.06)}
 .tabbar button:hover{border-color:var(--ink-2);box-shadow:0 1px 0 var(--ink-2),0 4px 10px rgba(20,25,50,.10);transform:translateY(-1px)}
 .tabbar button[aria-selected="true"]{background:var(--ink);color:var(--bg);border-color:var(--ink);box-shadow:none;transform:none}
 .univbar{display:flex;gap:4px;flex-wrap:wrap;margin:16px 0 12px;padding:4px;border-radius:12px;background:var(--sunk)}
@@ -193,7 +193,7 @@ def line_chart(title, sub, labels, vals, lo, hi, kind, groups=None, missing="없
             o += f"<text x='{X(i):.1f}' y='{Y((lo + hi) / 2):.1f}' text-anchor='middle'>{E(missing)}</text>"
             continue
         o += (f"<circle cx='{X(i):.1f}' cy='{Y(v):.1f}' r='5.5' fill='{color}' stroke='var(--surface)' stroke-width='2'><title>{E(labels[i])} {v:.2f}등급</title></circle>"
-              f"<text x='{X(i):.1f}' y='{Y(v) - 10:.1f}' text-anchor='middle' style='fill:var(--ink);font-weight:700'>{v:.1f}</text>")
+              f"<text x='{X(i):.1f}' y='{Y(v) - 10:.1f}' text-anchor='middle' style='fill:var(--ink);font-weight:700'>{v:.{2 if kind == 'n' else 1}f}</text>")
     return f"<div class='card'><b>{E(title)}</b><p class='sub' style='margin:2px 0 6px'>{E(sub)}</p>{o}</svg></div>"
 
 

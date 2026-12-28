@@ -124,10 +124,10 @@ def render(d, y, g, c, f="all", sort="") -> str:
             f"<div class='apk bdk'>{tiles}</div>"
             f"<div class='bdbarrow noprint'><div>{chips}</div><div>{order}<a class='bdchip' href='/brief/all?{q}'>반 전체 인쇄</a></div></div>"
             "<div class='aplg'><span><i class='bdsq s'></i>학생 상담</span><span><i class='bdsq p'></i>학부모 포함</span>"
-            "<span><i class='bdsq now'></i>이번 달</span><span class='bdtick'><i class='on'>조</i>학생 조사 <i class='on'>대</i>관심 대학 <i class='on'>의</i>담임 의견</span></div>"
+            "<span><i class='bdsq now'></i>이번 달</span><span class='bdtick'><i class='on'>조</i>학생 조사</span><span class='bdtick'><i class='on'>대</i>관심 대학</span><span class='bdtick'><i class='on'>의</i>담임 의견</span></div>"
             f"<div class='card bd' style='padding:0;overflow-x:auto'><table><thead><tr><th>번호</th><th>이름</th><th>상담</th><th>학부모</th>"
             f"<th><span class='bdstrip hd'>{head}</span></th><th>마지막 상담</th><th>다음 확인일</th><th>챙길 것</th></tr></thead><tbody>{trs}</tbody></table></div>"
-            f"<p class='sub'>이름을 누르면 학생 카드의 '의견 · 상담' 탭으로 갑니다. 상담은 거기서 적습니다. "
+            f"<p class='sub' style='margin-top:10px'>이름을 누르면 학생 카드의 '의견 · 상담' 탭으로 갑니다. 상담은 거기서 적습니다. "
             f"학생 조사 {d['survey']}/{n}명 · {d['sem']}학기 담임 의견 {d['opinion']}/{n}명.</p>")
 
 
@@ -140,7 +140,7 @@ CSS = """
 .bdchip b{margin-left:3px;color:var(--ink)}.bdchip.on{background:var(--ink);border-color:var(--ink);color:var(--bg)}.bdchip.on b{color:var(--bg)}
 .bd table{width:100%;border-collapse:collapse;font-size:14px}.bd th{font-size:12px;color:var(--muted);font-weight:600;padding:10px 12px;border-bottom:1px solid var(--line);white-space:nowrap}
 .bd td{padding:9px 12px;border-bottom:1px solid var(--grid);white-space:nowrap;vertical-align:middle}.bd tr:last-child td{border-bottom:0}.bd th,.bd td{text-align:center}.bd th:nth-child(2),.bd td:nth-child(2),.bd th:nth-child(5),.bd td:nth-child(5){text-align:left}
-.bdstrip{display:inline-grid;grid-template-columns:repeat(12,20px);gap:3px}.bdstrip i{display:block;height:20px;border-radius:5px;background:var(--grid);font-style:normal;font-size:11px;line-height:20px;text-align:center;color:#fff;font-weight:700}
+.bdstrip{vertical-align:middle;display:inline-grid;grid-template-columns:repeat(12,20px);gap:3px}.bdstrip i{display:block;height:20px;border-radius:5px;background:var(--grid);font-style:normal;font-size:11px;line-height:20px;text-align:center;color:#fff;font-weight:700}
 .bdstrip i.s{background:var(--s1)}.bdstrip i.p{background:var(--s2)}.bdstrip i.now{box-shadow:0 0 0 2px var(--surface),0 0 0 3px var(--ink-2)}
 .bdstrip.hd i{background:none;color:var(--muted);font-weight:600;height:auto;line-height:1.2}
 .bdsq{display:inline-block;width:12px;height:12px;border-radius:3px;background:var(--grid);margin-right:5px;vertical-align:-1px}.bdsq.s{background:var(--s1)}.bdsq.p{background:var(--s2)}

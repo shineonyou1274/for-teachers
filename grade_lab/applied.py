@@ -50,7 +50,7 @@ CSS = """
 .ap .lnk{background:none;border:0;color:var(--muted);text-decoration:underline;cursor:pointer;font:inherit;font-size:12.5px;padding:0}
 .apk{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin:12px 0}
 .apk>div{border:1px solid var(--line);border-radius:14px;background:var(--surface);padding:12px 14px}
-.apk b{font-family:"Noto Serif KR","Batang",serif;font-size:26px}.apk span{display:block;font-size:12.5px;color:var(--muted)}
+.apk b{font-family:"Noto Serif KR","Batang",serif;font-size:26px}.apk span{word-break:keep-all;display:block;font-size:12.5px;color:var(--muted)}
 .apbar{display:flex;height:14px;border-radius:7px;overflow:hidden;background:var(--grid);min-width:120px}
 .apbar i{display:block;height:100%}.apbar .ok{background:var(--navy)}.apbar .no{background:var(--rose)}.apbar .wait{background:var(--muted);opacity:.45}
 .aplg{display:flex;gap:14px;flex-wrap:wrap;font-size:12.5px;color:var(--ink-2);margin:6px 0}.aplg i{display:inline-block;width:11px;height:11px;border-radius:3px;margin-right:5px;vertical-align:-1px}
@@ -190,7 +190,7 @@ def tab_html(con, uid, year, csrf=None, saved=None, univs=()) -> str:
                 "<label>전형 이름<input type='text' name='name' maxlength='40' placeholder='예: 지역인재'></label>"
                 f"<label>결과{sel('result', RESULTS)}</label>"
                 "<div><button class='btn pri'>더하기</button></div></form>"
-                "<p class='sub'>더할 때의 내신 평균과 최근 모의 평균이 함께 남습니다. 결과가 나오면 위 표에서 고치면 됩니다.</p>")
+                "<p class='sub' style='margin-top:10px'>더할 때의 내신 평균과 최근 모의 평균이 함께 남습니다. 결과가 나오면 위 표에서 고치면 됩니다.</p>")
         if gone:
             lis = "".join(f"<li>{E(a['period'])} · {E(a['univ'])} {E(a['dept'])} · {E(a['track'])} "
                           f"<form method='post' action='/applied/restore' style='display:inline'>{tok}<input type='hidden' name='id' value='{a['id']}'>"
@@ -230,8 +230,8 @@ def class_html(members, apps, y, g, c, csrf=None, result=None) -> str:
                 f"<td class='l'><div class='apst'>{chips or '<span class=na>—</span>'}</div></td></tr>")
     out += ("<div class='aplg'><span><i style='background:var(--navy)'></i>합격(✓)</span><span><i style='background:var(--tag)'></i>불합격(✕)</span>"
             "<span><i style='background:var(--up-bg)'></i>1단계 합격</span><span><i style='background:var(--grid)'></i>결과 전</span><span>® 등록</span></div>"
-            f"<div class='tablewrap'><table><tr><th>번호</th><th class='l'>이름</th><th>수시</th><th class='l'>지원한 곳</th></tr>{trs}</table></div>"
-            "<p class='sub'>이름을 누르면 학생 카드의 '지원 · 결과' 탭으로 갑니다. 지원은 담임이 학생 카드에서 적습니다.</p>")
+            f"<div class='tablewrap'><table><tr><th>번호</th><th class='l'>이름</th><th>수시 지원 수</th><th class='l'>지원한 곳</th></tr>{trs}</table></div>"
+            "<p class='sub' style='margin-top:10px'>이름을 누르면 학생 카드의 '지원 · 결과' 탭으로 갑니다. 지원은 담임이 학생 카드에서 적습니다.</p>")
     return f"<div class='ap'>{out}</div>"
 
 

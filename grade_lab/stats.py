@@ -189,7 +189,8 @@ def _bars(counts, share, n, keys, color, unit="등급"):
             s += (f"<path d='M{x + 3:.1f},{H - B} V{Y(v) + 3:.1f} q0,-3 3,-3 H{x + bw - 6:.1f} q3,0 3,3 V{H - B} Z' fill='{color}'/>"
                   f"<text class='n' x='{x + bw / 2:.1f}' y='{min(Y(v), Y(exp.get(k, 0))) - 4:.1f}' text-anchor='middle'>{v}</text>")
         if share and exp[k] > 0.05:
-            s += f"<line x1='{x + 1:.1f}' x2='{x + bw - 1:.1f}' y1='{Y(exp[k]):.1f}' y2='{Y(exp[k]):.1f}' stroke='var(--ink)' stroke-width='1.6'/>"
+            ln = f"<line x1='{x + 1:.1f}' x2='{x + bw - 1:.1f}' y1='{Y(exp[k]):.1f}' y2='{Y(exp[k]):.1f}' stroke="
+            s += f"{ln}'var(--surface)' stroke-width='4.5'/>{ln}'var(--ink)' stroke-width='1.6'/>"      # 막대 위에서도 보이게 흰 테
         s += f"<text x='{x + bw / 2:.1f}' y='{H - 7}' text-anchor='middle'>{k}</text></g>"
     return s + "</svg>"
 

@@ -19,7 +19,8 @@ E = lambda s: html.escape("" if s is None else str(s))  # noqa: E731
 
 CSS = """
 .ckpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,160px),1fr));gap:10px;margin-top:16px}
-.ckpis .kpi .v{font-size:30px}
+.ckpis .kpi{display:flex;flex-direction:column}.ckpis .kpi .v{font-size:30px;margin-top:auto}
+.hmkey{display:flex;gap:4px 16px;flex-wrap:wrap}.hmkey .ramp{margin-top:0}.hmkey+.ramp{display:block;margin-top:4px}
 .ckpis .kpi.alert .v{color:var(--warn)}
 .cgrid{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:14px;margin-top:14px;align-items:start}
 @media (max-width:960px){.cgrid{grid-template-columns:1fr}}
@@ -32,7 +33,7 @@ CSS = """
 .hm a.row:hover .nm{background:var(--sunk)}
 .hm .cl{height:34px;border-radius:7px;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:14px;position:relative;
   font-variant-numeric:tabular-nums}
-.hm .cl i{position:absolute;right:3px;top:0;font-style:normal;font-size:10.5px;font-weight:700;line-height:1.2}
+.hm .cl i{position:absolute;right:3px;top:1px;font-style:normal;font-size:10.5px;font-weight:700;line-height:1.2}
 .hm .cl.na{background:var(--sunk);color:var(--muted);font-weight:400}
 .hm .dot{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--warn);margin-left:6px;vertical-align:1px}
 .chip{display:inline-flex;align-items:center;font-size:11.5px;font-weight:600;padding:3px 8px;border-radius:99px;white-space:nowrap}
@@ -118,12 +119,12 @@ def render(y, g, c, rows, sort, counsel_ok, year_label):
           ("2등급 이상 내린 과목이 있는 학생", sum(1 for r in rows if r["drops"]), "명", "alert"),
           ("영어 다음 등급까지 4점 이내", sum(1 for r in rows if r["near"]), "명", "")]
     if counsel_ok:
-        kp.insert(2, ("상담 확인일이 3일 안·지남", sum(1 for r in rows if r["followup"]), "명", "alert"))
+        kp.insert(2, ("상담 확인일이 지났거나 3일 안", sum(1 for r in rows if r["followup"]), "명", "alert"))
     naes = [r["naesin"] for r in rows if r["naesin"] is not None]
     mocks = [r["mock_now"] for r in rows if r["mock_now"] is not None]
     # 내신(5등급)과 모의(9등급)는 잣대가 달라 한 칸에 섞지 않는다
-    kp.append(("반 평균 내신 · 최근 학기", f"{statistics.mean(naes):.2f}" if naes else "—", "등급", "n"))
-    kp.append(("반 평균 모의 · 최근 회차", f"{statistics.mean(mocks):.1f}" if mocks else "—", "등급", "m"))
+    kp.append((f"반 평균 내신({max((r['scale'] for r in rows), default=5)}등급제) · 최근 학기", f"{statistics.mean(naes):.2f}" if naes else "—", "등급", "n"))
+    kp.append(("반 평균 모의(9등급제) · 최근 회차", f"{statistics.mean(mocks):.1f}" if mocks else "—", "등급", "m"))
     kpis = "<div class='ckpis'>" + "".join(
         f"<div class='kpi {k if (k != 'alert' or (isinstance(v, int) and v > 0)) else ''}'><div class='t'>{E(t)}</div><div class='v'>{v}<small>{u}</small></div></div>"
         for t, v, u, k in kp) + "</div>"
@@ -144,8 +145,8 @@ def render(y, g, c, rows, sort, counsel_ok, year_label):
             if gv is None:
                 cells += "<div class='cl na'>—</div>"
                 continue
-            mark = (f"<i style='color:{'var(--gt-dark)' if gv <= 4 else 'var(--good)'}'>▲</i>" if d and d >= 1
-                    else ("<i style='color:var(--warn)'>▼</i>" if d is not None and d <= -2 else ""))
+            mark = ("<i>▲</i>" if d and d >= 1
+                    else ("<i>▼</i>" if d is not None and d <= -2 else ""))
             tip = f"{a} {gv}등급" + (f" (지난 시험 {gv + d}등급)" if d is not None else "")
             cells += f"<div class='cl' style='{g_cell(gv, 'm')}' title='{E(tip)}'>{gv}{mark}</div>"
         nv = r["naesin"]
@@ -157,11 +158,11 @@ def render(y, g, c, rows, sort, counsel_ok, year_label):
         flag = "<span class='dot' title='상담 확인일이 3일 안이거나 지났습니다'></span>" if r["followup"] else ""
         h += (f"<a class='row' href='/student?uid={E(m['uid'])}'><div class='nm'>{m['number']}. {E(m['name'])}{flag}</div>{cells}<div></div>"
               f"{ncell}<div>{flow(r['mavg'])}</div><div>{chip}</div></a>")
-    ramp = ("<div class='ramp'>모의 1" + "".join(f"<span style='background:var(--g{k})'></span>" for k in range(1, 10))
-            + "9등급 · 내신 1" + "".join(f"<span style='background:var(--r{k})'></span>" for k in range(1, 6))
-            + "5등급 · 색이 진할수록 좋은 등급 · ▲ 지난 시험보다 오름 · ▼ 2등급 이상 내림"
-            + (" · <span style='white-space:nowrap'><span class='dot' style='display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--warn);margin-right:4px'></span>상담 확인일</span>" if counsel_ok else "") + "<br>"
-            "실수 n과목 = 쉬운 문제를 점수가 비슷한 학생들보다 자주 놓치는 과목 수 · 심화 n과목 = 어려운 문제에서 막히는 과목 수</div>")
+    bar = lambda v, n: "".join(f"<span style='background:var(--{v}{k})'></span>" for k in range(1, n + 1))  # noqa: E731
+    ramp = (f"<div class='hmkey' style='margin-top:10px'><div class='ramp'>모의 1 {bar('g', 9)} 9등급</div><div class='ramp'>내신 1 {bar('r', 5)} 5등급</div>"
+            "<div class='ramp'>색이 진할수록 좋은 등급</div><div class='ramp'>▲ 지난 시험보다 오름 · ▼ 2등급 이상 내림</div>"
+            + ("<div class='ramp'><i style='display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--warn);margin-right:4px'></i>상담 확인일</div>" if counsel_ok else "") + "</div>"
+            "<div class='ramp'>실수 n과목 = 쉬운 문제를 점수가 비슷한 학생들보다 자주 놓치는 과목 수 · 심화 n과목 = 어려운 문제에서 막히는 과목 수</div>")
     top = [r for r in sorted(rows, key=lambda r: -r["prio"]) if r["prio"] > 0][:6]
     pr = ""
     for k, r in enumerate(top, 1):
@@ -181,7 +182,7 @@ def render(y, g, c, rows, sort, counsel_ok, year_label):
             why.append(f"살펴볼 점 {r['n_down']}개")
         pr += (f"<li><a href='/student?uid={E(r['m']['uid'])}'><span class='rk'>{k}</span><div><b>{E(r['m']['name'])}</b>"
                f"<p>{E(' · '.join(why))}</p></div></a></li>")
-    near = ", ".join(f"<a href='/student?uid={E(r['m']['uid'])}' title='영어 {r['last']['areas']['영어']['raw']:g}점'>{E(r['m']['name'])}</a> "
+    near = ", ".join(f"<a href='/student?uid={E(r['m']['uid'])}' style='white-space:nowrap' title='영어 {r['last']['areas']['영어']['raw']:g}점'>{E(r['m']['name'])}</a> "
                      f"<b>{r['near']:g}점</b>" for r in sorted(rows, key=lambda r: r["near"] or 99) if r["near"])
     return (f"<h1>{g}학년 {c}반</h1><p class='sub'>{y}학년도 · {n}명 · 가장 최근 모의고사: {E(year_label)} · 학생을 누르면 학생 카드가 열립니다.</p>"
             + kpis

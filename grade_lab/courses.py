@@ -47,6 +47,11 @@ CSS = """
 .chip small{font-size:11px;opacity:.8;font-weight:400}
 .chip.on{background:var(--navy);color:#fff;font-weight:600}.chip.now{background:var(--surface);border-color:var(--navy);color:var(--navy);font-weight:600}
 .chip.off{border-color:var(--line);border-style:dashed;color:var(--muted)}.chip.miss{border-color:var(--rose);color:var(--rose);font-weight:600}
+.crow{display:flex;flex-wrap:wrap;align-items:center;gap:6px}.crow .chip{margin:0}.rcard .crow+.crow{margin-top:6px}
+.lgs{display:flex;flex-wrap:wrap;gap:2px 12px;font-size:12px;color:var(--ink-2);margin:0 0 8px}.lgs b{font-weight:700}
+.csort{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:6px 14px;margin:10px 0 4px}.csort .sub{margin:0}
+.csort .sw2{display:inline-flex;border:1px solid var(--line);border-radius:10px;overflow:hidden}.csort .sw2 a{padding:5px 11px;font-size:12.5px;font-weight:600;color:var(--ink-2);text-decoration:none;background:var(--surface)}
+.csort .sw2 a[aria-current]{background:var(--ink);color:var(--surface)}.cs .srcn{font-size:11.5px;color:var(--muted);margin:22px 0 0}
 .chip.grp{background:var(--up-bg);color:var(--ink)}
 .cmap{display:grid;grid-template-columns:76px repeat(4,minmax(0,1fr));border:1px solid var(--line);border-radius:14px;background:var(--surface);overflow:hidden}
 .cmap>div{padding:8px 10px;border-top:1px solid var(--line);min-width:0}.cmap>.h{border-top:0;font-size:12px;color:var(--muted);background:var(--bg)}
@@ -60,7 +65,7 @@ CSS = """
 .rcard{border:1px solid var(--line);border-top:4px solid var(--navy);border-radius:14px;background:var(--surface);padding:14px 16px;min-width:0}
 .rcard .hd{display:flex;gap:12px;align-items:center}.rcard h4{margin:0;font-size:16px}.rcard .u{font-size:12.5px;color:var(--muted)}
 .rcard .lb{font-size:12px;color:var(--muted);margin:10px 0 2px}.rcard .nt{font-size:13px;color:var(--ink-2);background:var(--bg);border-radius:8px;padding:7px 10px;margin-top:10px;white-space:pre-line}
-.rcard .fam{font-size:12.5px;color:var(--ink-2);margin:2px 0 4px 4px}.rcard .fam .chip{font-size:12px;padding:2px 9px}.rcard details{font-size:12.5px;color:var(--muted);margin-top:6px}
+.rcard .fam{font-size:12.5px;color:var(--ink-2)}.rcard .fam .chip{font-size:12px;padding:2px 9px}.rcard details{font-size:12.5px;color:var(--muted);margin-top:6px}
 .ring{flex:none}.ring text{font-size:13px;font-weight:700;fill:var(--ink)}
 .cfind{display:flex;gap:8px;flex-wrap:wrap;margin:8px 0}.cfind input{flex:1;min-width:160px;max-width:340px;border:1px solid var(--line);border-radius:10px;padding:9px 12px;font:inherit;background:var(--surface);color:var(--ink)}
 """
@@ -313,7 +318,21 @@ def wishes(goal_items, survey_answers=None) -> list[tuple]:
     return out[:8]
 
 
-def build(con, sems, grade, goal_items=(), survey_answers=None, q="") -> dict:
+def _rate_key(m):
+    """충족률 높은 순: 카드의 동그라미 비율 → 전체 과목 수가 적은 순 → 대학 가나다순. 견줄 과목이 없는 카드는 맨 뒤."""
+    a, b = m["count"][:2] if m["count"] else (0, 0)
+    return (not b, -a / b if b else 0, b, m["univ"], m["unit"])
+
+
+def found_cards(rows, q, tk, off, grade, by_rate=False) -> tuple[list, int]:
+    """찾은 학과 카드와 전체 개수. 정렬한 다음에 처음 MAX_FOUND개만 남긴다."""
+    hit = search(rows, q, None)
+    if not by_rate:
+        return [match(r, tk, off, grade) for r in hit[:MAX_FOUND]], len(hit)
+    return sorted((match(r, tk, off, grade) for r in hit), key=_rate_key)[:MAX_FOUND], len(hit)
+
+
+def build(con, sems, grade, goal_items=(), survey_answers=None, q="", sort=None) -> dict:
     tk, off, rows = taken(sems), offered(con), load(con)
     groups = {}
     for t in tk.values():
@@ -328,8 +347,10 @@ def build(con, sems, grade, goal_items=(), survey_answers=None, q="") -> dict:
     for u, d, src in wishes(goal_items, survey_answers):
         found = find(rows, u, d, 6)
         cards.append({"univ": u, "dept": d, "src": src, "rows": [match(r, tk, off, grade) for r in found]})
+    sort = "rate" if sort == "rate" else "name"
+    found, n_found = found_cards(rows, q, tk, off, grade, sort == "rate") if q else ([], 0)
     return {"taken": tk, "groups": groups, "open": open_, "has_data": bool(rows), "n_rows": len(rows), "cards": cards, "q": (q or "")[:40],
-            "found": [match(r, tk, off, grade) for r in search(rows, q)] if q else [], "grade": grade,
+            "found": found, "n_found": n_found, "sort": sort, "grade": grade,
             "credits": sum(t["credits"] for t in tk.values()),
             "n_kind": {k: sum(1 for t in tk.values() if _kind(t) == k) for k in ("일반", "진로", "융합")}}
 
@@ -338,7 +359,7 @@ def build(con, sems, grade, goal_items=(), survey_answers=None, q="") -> dict:
 
 def _chip(s):
     cls = {"on": "on", "now": "now", "later": "miss", "past": "miss", "none": "off"}[s["state"]]
-    mark = {"on": "✓", "now": "●", "later": "＋", "past": "✕", "none": "?"}[s["state"]]
+    mark = next(m for k, m, _ in MARKS if k == s["state"])
     tip = {"on": "들음", "now": "듣는 중", "later": "아직 안 들음 · 뒤 학년에 열림", "past": "안 들음 · 지난 학년 과목", "none": "안 들음 · 우리 학교 자료에 없는 과목"}[s["state"]]
     return f"<span class='chip {cls}' title='{tip}'>{mark} {E(s['name'])}" + (f" <small>{E(s['label'])}</small>" if s["label"] else "") + "</span>"
 
@@ -359,19 +380,34 @@ def _rcard(m):
     body = ""
     for p in m["parts"]:
         body += f"<div class='lb'>{p['title']}</div>"
-        body += "".join(_chip(s) for s in p["subjects"])
+        if p["subjects"]:
+            body += "<div class='crow'>" + "".join(_chip(s) for s in p["subjects"]) + "</div>"
         for s in p["subjects"]:
             if s.get("family"):
-                body += f"<div class='fam'>{E(s['name'])}에 이어지는 과목: " + "".join(_chip(f) for f in s["family"]) + "</div>"
+                body += f"<div class='crow fam'><span>{E(s['name'])}에 이어지는 과목:</span>" + "".join(_chip(f) for f in s["family"]) + "</div>"
         for g in p["groups"]:
             mine = "".join(f"<span class='chip {'on' if t['done'] else 'now'}'>{E(t['name'])} <small>{E(t['label'])}</small></span>" for t in g["mine"])
             none = "<span class='na'>아직 들은 선택 과목 없음</span>"
-            body += f"<div><span class='chip grp'>{E(g['name'])} 교과</span> {mine or none}</div>"
+            body += f"<div class='crow'><span class='chip grp'>{E(g['name'])} 교과</span>{mine or none}</div>"
         if p["plain"]:
             body += (f"<div class='nt'>{E(p['text'])}</div>" if not (p["subjects"] or p["groups"]) else f"<details><summary>적힌 글 그대로 보기</summary>{E(p['text'])}</details>")
     if not m["parts"]:
         body += "<div class='lb'>권장과목</div><span class='na'>적힌 과목이 없습니다.</span>"
     return f"<div class='rcard'>{head}{body}" + (f"<div class='nt'><b>조건</b> {E(m['note'])}</div>" if m["note"] else "") + "</div>"
+
+
+MARKS = (("on", "✓", "들음"), ("now", "●", "듣는 중"), ("later", "＋", "뒤 학년에 열림"), ("past", "✕", "안 들음(지난 학년 과목)"), ("none", "?", "우리 학교 자료에 없음"))
+
+
+def _found_head(d, uid) -> str:
+    n, link = d["n_found"], lambda k: f"/student?uid={quote(uid)}&rq={quote(d['q'])}&rs={k}#course"
+    sw = "".join(f"<a href='{E(link(k))}'{' aria-current=true' if d['sort'] == k else ''}>{t}</a>" for k, t in (("name", "대학 가나다순"), ("rate", "충족률 높은 순")))
+    return (f"<div class='csort'><p class='sub'>'{E(d['q'])}' · {n}개" + (f" 가운데 처음 {MAX_FOUND}개만" if n > MAX_FOUND else "") + "</p>"
+            + (f"<span class='sw2' role='group' aria-label='정렬'>{sw}</span>" if n > 1 else "") + "</div>"
+            + ("<div class='lgs'>" + "".join(f"<span><b>{m}</b> {t}</span>" for _, m, t in MARKS) + "</div>" if n else ""))
+
+
+SOURCE = ("<p class='srcn'>※ 대학이 밝힌 권장과목을 옮겨 적은 참고용 자료입니다. 실제 지원 전에 대학 입학처의 최신 시행계획과 모집요강 원문을 확인해 주세요.</p>")
 
 
 def html_(d, uid, can_upload=False) -> str:
@@ -398,7 +434,7 @@ def html_(d, uid, can_upload=False) -> str:
             grid += f"<div class='a'>{a}<small>{cr:g}학점</small></div>"
             for k in cols:
                 ts = list(g.get(k, [])) + (list(g.get("기타", [])) if k == "공통" else [])
-                cell = "".join(f"<span class='chip {'on' if t['done'] else 'now'}'>{E(t['name'])} <small>{E(t['label'].replace('학기', ''))}</small></span>"
+                cell = "".join(f"<span class='chip {'on' if t['done'] else 'now'}'>{E(t['name'])} <small>{E(t['label'].replace('학기', '').replace(' ', '-'))}</small></span>"
                                for t in sorted(ts, key=lambda t: (t["label"], t["name"])))
                 cell += "".join(f"<span class='chip off' title='우리 학교 {E(s['label'])}'>{E(s['name'])}</span>" for s in d["open"].get(a, {}).get(k, []))
                 grid += f"<div data-k='{KIND_NAME.get(k, '공통 과목')}'>{cell}</div>"
@@ -425,11 +461,12 @@ def html_(d, uid, can_upload=False) -> str:
             link = f"/student?uid={quote(uid)}&rq={quote(c['dept'])}#course"
             out += (f"<p class='sub'>자료에서 이 학과를 찾지 못했습니다. 이름이 다르게 적혔거나 단과대 단위로 적혔을 수 있습니다. "
                     f"<a href='{link}'>'{E(c['dept'])}'(으)로 모든 대학에서 찾기</a></p>")
+    sort = "<input type='hidden' name='rs' value='rate'>" if d["sort"] == "rate" else ""
     out += ("<h3>학과 찾아보기</h3>"
-            f"<form class='cfind' method='get' action='/student#course'><input type='hidden' name='uid' value='{E(uid)}'>"
+            f"<form class='cfind' method='get' action='/student#course'><input type='hidden' name='uid' value='{E(uid)}'>{sort}"
             f"<input name='rq' value='{E(d['q'])}' placeholder='예: 간호 · 부산대 기계 · 경북대 공과대학' aria-label='대학이나 학과'>"
             "<button class='btn pri'>찾기</button></form>")
     if d["q"]:
-        out += (f"<p class='sub'>'{E(d['q'])}' · {len(d['found'])}개" + (f"(처음 {MAX_FOUND}개만)" if len(d["found"]) >= MAX_FOUND else "") + "</p>"
+        out += (_found_head(d, uid)
                 + (f"<div class='rec'>{''.join(_rcard(m) for m in d['found'])}</div>" if d["found"] else "<div class='notice'>찾는 학과가 없습니다. 낱말을 줄여 보세요.</div>"))
-    return f"<div class='cs'>{out}</div>"
+    return f"<div class='cs'>{out}{SOURCE}</div>"

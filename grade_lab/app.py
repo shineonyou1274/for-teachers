@@ -73,7 +73,7 @@ CSS = """
 @font-face{font-family:"Pretendard";font-weight:600;font-display:swap;src:local("Pretendard SemiBold"),url(/fonts/Pretendard-SemiBold.subset.woff2) format("woff2")}
 @font-face{font-family:"Pretendard";font-weight:700;font-display:swap;src:local("Pretendard Bold"),url(/fonts/Pretendard-Bold.subset.woff2) format("woff2")}
 @font-face{font-family:"Noto Serif KR";font-weight:700;font-display:swap;src:local("Noto Serif KR Bold"),url(/fonts/NotoSerifKR-Bold.subset.woff2) format("woff2")}
-:root{--bg:#fbf8f6;--surface:#fff;--ink:#18233a;--ink-2:#4a5468;--muted:#7a8293;--line:#e6e0dc;--grid:#efeae6;
+:root{--bg:#fbf8f6;--surface:#fff;--ink:#18233a;--ink-2:#4a5468;--muted:#656d7e;--line:#e6e0dc;--grid:#efeae6;
   --accent:#c94f7c;--s1:#2f5bb0;--s2:#c94f7c;--tag:#f7e6ec;--tag-ink:#8a2f52;--warn-bg:#fff4e0;--warn-ink:#7a4a00;--up-bg:#e8eefa}
 @media (prefers-color-scheme: dark){:root:not([data-theme="light"]){--bg:#0f1420;--surface:#141a26;--ink:#eef1f7;--ink-2:#b8c0d0;
   --muted:#8a93a6;--line:#2a3245;--grid:#222a3a;--accent:#e0608f;--s1:#5d8ae0;--s2:#e0608f;--tag:#3a1f2c;--tag-ink:#f2b3c9;
@@ -120,8 +120,9 @@ svg{display:block;width:100%;height:auto;overflow:visible}svg text{fill:var(--mu
 .btn{font:inherit;font-size:14px;border:1px solid var(--line);border-radius:10px;background:var(--ink);color:var(--bg);padding:8px 14px;cursor:pointer;text-decoration:none;display:inline-block}
 a.btn{background:var(--surface);color:var(--ink)}
 .linkbtn{font:inherit;font-size:13px;border:0;background:none;color:var(--accent);cursor:pointer;padding:0 0 0 6px;text-decoration:underline;white-space:nowrap}
-textarea,input[type=text],input[type=date],select{font:inherit;font-size:14px;padding:8px 10px;border-radius:10px;border:1px solid var(--line);background:var(--surface);color:var(--ink);width:100%}
+textarea,input[type=text],input[type=password],input[type=date],select{font:inherit;font-size:14px;padding:8px 10px;border-radius:10px;border:1px solid var(--line);background:var(--surface);color:var(--ink);width:100%}
 form label{display:block;font-size:12px;color:var(--muted);margin:6px 0}
+.formgrid :is(input,select),#goals :is(input[type=text],select),.ap .add :is(input,select){min-height:42px;box-sizing:border-box}
 .formgrid{display:grid;gap:8px;grid-template-columns:repeat(auto-fit,minmax(130px,1fr))}
 .evid button{font:inherit;font-size:12px;border:1px solid var(--line);border-radius:8px;background:var(--surface);color:var(--ink);cursor:pointer;margin-right:6px}
 .placeholder{border:1px dashed var(--line);border-radius:14px;padding:16px;color:var(--muted);font-size:14px}
@@ -150,13 +151,16 @@ PHONE_CSS = """
 .me{margin-left:auto;display:flex;gap:12px;align-items:center;font-size:13px;color:var(--muted)}
 .me a,.me .linkbtn{color:var(--muted);font-size:13px;padding:0;text-decoration:none}
 .me a:hover,.me .linkbtn:hover{color:var(--ink);text-decoration:underline}
-.foot-note{margin-top:48px;padding-top:12px;border-top:1px solid var(--line);font-size:12px;color:var(--muted)}
+.notice{word-break:keep-all;overflow-wrap:break-word}
+.facts.prose li b{margin-right:0}
+.foot-note{word-break:keep-all;margin-top:48px;padding-top:12px;border-top:1px solid var(--line);font-size:12px;color:var(--muted)}
 .btn.danger,.linkbtn.danger{background:transparent;color:#b42318;border:1px solid #e9a8a1;border-radius:8px;padding:3px 9px;text-decoration:none;font-size:12.5px}
 .btn.soft{background:var(--surface);color:var(--ink);border:1px solid var(--line)}
 .scrollhint{position:relative}
 #mini{position:relative;display:flex;gap:6px 22px;flex-wrap:wrap;align-items:baseline;justify-content:center;margin-top:14px;padding:12px 96px;border-radius:12px;background:var(--navy-soft);font-size:14.5px}
 #mini b{font-variant-numeric:tabular-nums}#mini .linkbtn{position:absolute;right:16px;top:50%;transform:translateY(-50%);padding:0;color:var(--ink-2)}
 .sbs td{padding:5px 10px}.sbs tr.sbt td{border-top:1px solid var(--line);padding-top:9px}.sbs tr:not(.sbt) td{border-top:0;padding-bottom:9px}
+.sbs{border-bottom:1px solid var(--line)}.sbs .sbj{display:block;white-space:nowrap}.sbs .sbj small{font-size:11.5px;color:var(--muted)}
 .sbs .sbk{color:var(--muted);font-size:12px;width:1%}.sbs .sbn{color:var(--rose);font-size:16px;margin:0 2px}.sbs .sbm{color:var(--navy);font-weight:600}
 .slot{display:inline-block;border-radius:999px;padding:3px 11px;font-size:12.5px;font-weight:600}.slot.on{background:var(--navy);color:#fff}.slot.off{border:1.5px dashed var(--rose);color:var(--rose)}
 .my{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,320px),1fr));gap:12px}
@@ -188,8 +192,11 @@ a.btn:hover{border-color:var(--ink-2)}
   .kpi{padding:10px 12px}.kpi .v{font-size:24px!important}.kpi .t{font-size:11px}.kpi .c{font-size:11px}
   .verdict{font-size:15px;padding:14px}.verdict b{font-size:18px}
   .mx td.area{position:sticky;left:0;background:var(--surface);z-index:1}
-  .card[style*='overflow-x:auto'],.cgrid .card>div[style*='overflow-x:auto']{
+  .card[style*='overflow-x:auto'],.card div[style*='overflow-x:auto'],.tablewrap{
     background:linear-gradient(to left,rgba(0,0,0,.06),transparent 18px) right/18px 100% no-repeat,var(--surface)}
+  .stick td:first-child,.stick th:first-child{position:sticky;left:0;background:var(--surface);z-index:1;white-space:normal;min-width:84px;box-shadow:1px 0 0 var(--line)}
+  .pn[style*='float:right']{float:none!important;margin:10px 0 12px}
+  .stick td.l .na{white-space:nowrap}
   .hm .nm{position:sticky;left:0;background:var(--surface);z-index:1}
   .tabbar button,.univbar button{padding:7px 10px;font-size:13.5px}
   #mini{justify-content:flex-start;padding:12px 16px}#mini .linkbtn{position:static;transform:none;margin-left:auto}
@@ -340,7 +347,7 @@ def diag_card(sd):
         sub = f"<div style='overflow-x:auto;margin-top:10px'><table style='font-size:13px'><tr><th class='l'>세부영역</th>{head}</tr>{body}</table></div>"
     title = sd["subject"] if sd["subject"] == sd["area"] else f"{sd['area']}탐구"
     return (f"<div class='card'><b>{E(title)}</b><p class='sub' style='margin:0'>{E(span)}</p>{badge}"
-            f"<p class='sub' style='margin:8px 0 2px'>난이도별 정답률 (● 이 학생 / ┃ 점수가 비슷한 학생들 · 오른쪽 숫자 = 이 학생 / 비슷한 학생들)</p>"
+            f"<p class='sub' style='margin:8px 0 2px'>난이도별 정답률 (이 학생 / 점수가 비슷한 학생들)</p>"
             f"{difficulty_svg(prof)}{gaps}{sub}</div>")
 
 
@@ -401,11 +408,14 @@ def naesin_html(con, uid, mock_exams):
                 "<p class='sub' style='margin:8px 0 0'>학기말 자료가 아직 없어 지필 점수만 보입니다.</p>")
         src = " · 나이스 학생부 값" if off else (" · 리로스쿨 예상등급" if S.get("expected") else " · 일람표로 계산한 값" if S["has_final"] else "")
         cards += (f"<div class='card' style='grid-column:1/-1'><b>{E(S['label'])}</b> <span class='na'>({S['year']}학년도{src})</span>"
-                  f"<div style='overflow-x:auto;margin-top:6px'><table style='font-size:13px'><tr><th class='l'>과목</th>{head}</tr>{trs}</table></div>{foot}</div>")
+                  f"<div style='overflow-x:auto;margin-top:6px'><table class='stick' style='font-size:13px'><tr><th class='l'>과목</th>{head}</tr>{trs}</table></div>{foot}</div>")
     # 나란히 보기
     sb = naesin_view.side_by_side(sems, mock_exams)
     per = sb["periods"]
-    head = "".join(f"<th>{y % 100}년 {sem}학기</th>" for y, sem in per)
+    # 다른 화면과 같이 '고1 1학기'로 적는다. 내신이 없는 학기는 다른 학기의 학년도로 셈한다.
+    names = {(S["year"], S["semester"]): S["label"] for S in sems}
+    base = next((y - int(n[1]) for (y, _), n in names.items() if re.match(r"고\d", n)), None)
+    head = "".join(f"<th>{E(names.get((y, sem)) or (f'고{y - base} {sem}학기' if base and 1 <= y - base <= 3 else f'{y % 100}년 {sem}학기'))}</th>" for y, sem in per)
     trs = ""
     for area in insights.AREAS:
         row = sb["table"].get(area)
@@ -414,7 +424,7 @@ def naesin_html(con, uid, mock_exams):
         nae, mk = "", ""
         for p in per:
             c = row.get(p) or {"naesin": [], "mock": []}
-            nae += "<td>" + (" ".join(f"<b class='sbn' title='{E(sj)}'>{g}</b>" for sj, g, _ in c["naesin"]) or "<span class='na'>—</span>") + "</td>"
+            nae += "<td>" + ("".join(f"<span class='sbj'><b class='sbn' title='{E(sj)}'>{g}</b>" + (f"<small>{E(sj)}</small>" if len(c["naesin"]) > 1 else "") + "</span>" for sj, g, _ in c["naesin"]) or "<span class='na'>—</span>") + "</td>"
             mk += "<td>" + (" → ".join(f"<span class='sbm' title='{m}월'>{g}</span>" for m, g in c["mock"]) or "<span class='na'>—</span>") + "</td>"
         trs += (f"<tr class='sbt'><td class='l' rowspan='2'><b>{area}</b></td><td class='l sbk'>내신</td>{nae}</tr>"
                 f"<tr><td class='l sbk'>모의</td>{mk}</tr>")
@@ -847,7 +857,7 @@ def view_brief_all(con, user, y, g, c):
 
 
 @one_at_a_time
-def view_student(con, uid, user, msg=None, term=None, edit_id=None, draft=None, as_role=None, saved=None, rq=None):
+def view_student(con, uid, user, msg=None, term=None, edit_id=None, draft=None, as_role=None, saved=None, rq=None, rs=None):
     pf = insights.profile(con, uid)
     if not pf or not accounts.can_view_student(con, user, uid):
         return None
@@ -918,10 +928,10 @@ def view_student(con, uid, user, msg=None, term=None, edit_id=None, draft=None, 
         ap_tab = [("applied", "지원 · 결과", applied.tab_html(con, uid, applied.entry_year(cur["year"], cur["grade"]), user["csrf"] if can_write else None, ap_msg, [n for n, _, _ in univdata.univs()] + ["육군사관학교", "해군사관학교", "공군사관학교"]))]
         surv = [("survey", "학생 조사", survey.tab_html(survey.load(con, uid), uid, cur, ov["mocks"], user["csrf"] if can_write else None,
                                                     {"s1": "학생 조사를 저장했습니다.", "s0": "바뀐 내용이 없어 저장하지 않았습니다."}.get(saved)))]
-    course = courses.html_(courses.build(con, naesin_view.student_naesin(con, uid), cur["grade"], goals.load(con, uid), sv_ans, rq), uid, uploads.can_upload(user))
+    course = courses.html_(courses.build(con, naesin_view.student_naesin(con, uid), cur["grade"], goals.load(con, uid), sv_ans, rq, rs), uid, uploads.can_upload(user))
     hist = " → ".join(f"{e['year']} {e['hakbun']}" for e in pf["enrollments"])
     body = (f"<div style='display:flex;justify-content:space-between;align-items:flex-end;gap:12px;flex-wrap:wrap'><h1>{E(pf['name'])}</h1>"
-            f"<div class='pn'>{pn}<a class='btn' href='/brief?uid={quote(uid)}'>상담 한 장</a><a class='btn' href='/letter?uid={quote(uid)}'>가정 통신문</a></div></div><p class='sub'>{cur['year']}학년도 {cur['grade']}학년 {cur['class']}반 {cur['number']}번 · "
+            f"<div class='pn'>{pn}<a class='btn' href='/brief?uid={quote(uid)}'>상담 한 장</a><a class='btn' href='/letter?uid={quote(uid)}'>가정 통신문</a></div></div><p class='sub' style='margin-top:8px'>{cur['year']}학년도 {cur['grade']}학년 {cur['class']}반 {cur['number']}번 · "
             f"고유번호 {E(pf['uid'])} · 학번 이력 {E(hist)}</p>"
             f"<div id='hero'>{overview_html.verdict(ov)}{overview_html.kpis(ov)}{overview_html.top3(fs)}</div>{overview_html.mini(ov)}"
             + tabs_html([
@@ -944,7 +954,7 @@ def view_student(con, uid, user, msg=None, term=None, edit_id=None, draft=None, 
                  "<p class='sub'>위쪽이 1등급입니다. 점 위의 숫자가 이 학생의 등급입니다. 영어·한국사는 절대평가, 나머지는 상대평가입니다.</p>"
                  "<div class='legend' style='margin-bottom:10px'><span><i style='color:var(--s1)'></i>이 학생</span><span><i style='color:var(--muted);border-top-style:dashed'></i>같은 학년 가운데 학생</span></div>"
                  f"<div class='grid'>{charts}</div>"
-                 f"<div class='tablewrap' style='margin-top:12px'><table><tr><th class='l'>영역</th>{head}</tr>{trs}</table></div>"),
+                 f"<div class='tablewrap' style='margin-top:12px'><table class='stick'><tr><th class='l'>영역</th>{head}</tr>{trs}</table></div>"),
                 ("naesin", "내신 상세", naesin_html(con, uid, ex)),
             ] + surv + ap_tab + [
                 ("records", "의견 · 상담", records_html(con, user, pf, fs, term, msg, edit_id, draft, as_role)),
@@ -1322,7 +1332,7 @@ def view_upload(user, results=None, con=None):
         res = ("<h2>올린 결과</h2><p class='sub'>검산이 맞지 않거나 명부에 없는 학생은 저장하지 않고 이유를 보여 줍니다. "
                "명부를 고친 뒤 같은 파일을 다시 올리면 됩니다(이미 저장된 학생은 그대로 둡니다).</p>" + res)
     admin_roster = ("<label style='margin-top:10px'>명부를 올릴 때: 학년도 <span class='na'>(CSV는 꼭, 학년이력 PDF는 비워 두면 출력일로 정함)</span> <input type='text' name='year' inputmode='numeric' "
-                    "placeholder='예: 2026' style='max-width:140px'></label>") if user["is_admin"] else ""
+                    "placeholder='예: 2026' style='max-width:140px;display:block;margin-top:4px'></label>") if user["is_admin"] else ""
     body = (f"<h1>자료 올리기</h1><p class='sub'>시험이 끝나면 파일을 여기에 끌어다 놓으세요. 학생마다 자동으로 나뉘어 저장되고, 학생 카드에 바로 나옵니다.</p>"
             f"{res}"
             "<div class='grid' style='margin-top:16px'>"
@@ -1342,14 +1352,14 @@ def view_upload(user, results=None, con=None):
                if user["is_admin"] else "")
             + 
             "<label style='margin-top:10px'>모의고사 엑셀의 시험 연월 <span class='na'>(파일 이름에 '2026'과 '6월'이 없을 때만)</span> "
-            "<input type='text' name='exam_ym' placeholder='예: 2026-06' style='max-width:140px'></label>"
+            "<input type='text' name='exam_ym' placeholder='예: 2026-06' style='max-width:140px;display:block;margin-top:4px'></label>"
             f"{admin_roster}"
             + ("<label style='display:flex;gap:8px;align-items:center;margin-top:10px'><input type='checkbox' name='replace' value='1' style='width:auto'> "
                "이미 저장된 같은 시험 성적을 새 파일 내용으로 바꾸기 <span class='na'>(성적이 정정되었을 때만 · 관리자만)</span></label>"
                if user["is_admin"] else "<p class='sub' style='margin-top:10px'>이미 저장된 성적을 고쳐야 하면 관리자에게 새 파일로 바꿔 달라고 하세요.</p>")
             + 
             "<div style='margin-top:12px'><button class='btn' type='submit' id='go'>올리기</button></div></form>"
-            "<div class='card'><b>무엇을 올리나요?</b><ul class='facts' style='margin-top:8px'>"
+            "<div class='card'><b>무엇을 올리나요?</b><ul class='facts prose' style='margin-top:8px'>"
             "<li class='info'><b>모의고사</b> 학교로 온 <b>개인별 성적통지표 PDF</b>(반별 파일 그대로). 문항별 정오와 세부영역까지 읽습니다.</li>"
             "<li class='info'><b>학생부</b> 나이스 <b>학교생활기록부 PDF</b>(반 전체를 한 파일로 출력해도 됩니다). <b>교과학습발달상황의 성적 표만</b> 읽고, "
             "인적사항·세부능력 및 특기사항·행동특성 같은 글은 읽지도 저장하지도 않습니다. 학기 성적은 일람표 계산값보다 학생부 값을 먼저 씁니다.</li>"
@@ -1731,7 +1741,7 @@ def make_handler(db_path, sessions=None, demo=False):
                     if q.get("as"):
                         k, _, sj = q["as"].partition(":")
                         as_role = (k, sj or None)
-                    out = view_student(con, q["uid"], user, msg=q.get("msg"), term=term, edit_id=q.get("edit"), as_role=as_role, saved=q.get("saved"), rq=q.get("rq"))
+                    out = view_student(con, q["uid"], user, msg=q.get("msg"), term=term, edit_id=q.get("edit"), as_role=as_role, saved=q.get("saved"), rq=q.get("rq"), rs=q.get("rs"))
                     accounts.log(con, user["id"], "view" if out else "denied", uid=q["uid"])
                 else:
                     self.send_error(404)
