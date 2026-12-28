@@ -120,6 +120,29 @@ class Convert(unittest.TestCase):
         h = visuals.univ_table(rows, ["부산대"], True)
         self.assertIn("사례 3건", h)                           # 적은 사례는 비율로 적지 않는다
         self.assertEqual(h.count("<tr"), h.count("</tr>"))
+        self.assertEqual(h.count("<tbody"), h.count("</tbody>"))
+
+    def test_table_folds_by_university(self):
+        """대학마다 한 줄. 관심 대학과 최저를 맞춘 대학만 펼쳐 두고, 접힌 줄에는 가장 가까운 기준을 보인다."""
+        import visuals
+        ln = lambda label, short=None, ok=False: {"label": label, "text": "글", "hist": [], "count": "0/1", "ok": ok, "short": short, "state": "맞춤" if ok else f"{short}등급 모자람"}  # noqa: E731
+        row = lambda u, *ls: {"univ": u, "type": "교과", "name": "추천형", "lines": list(ls), "first": True, "score": "—", "near_n": 0, "near_ok": 0}  # noqa: E731
+        rows = [row("가대", ln("인문", 5), ln("자연", 2)), row("나대", ln("인문", 1), ln("자연", ok=True)), row("다대", ln("인문", 9), ln("자연", 8)), row("라대", ln("전체", 1))]
+        h = visuals._track_table(rows, "교과", ["다대"], False, None)
+        part = {u: h.split(f"data-go='{u}'")[1].split("<tbody class='uone")[0] for u in ("가대", "나대", "다대", "라대")}
+        self.assertIn("<tbody class='umore' hidden>", part["가대"])
+        self.assertIn("2등급 모자람", part["가대"].split("</tbody>")[0])
+        self.assertNotIn("5등급 모자람", part["가대"].split("</tbody>")[0])
+        self.assertIn("5등급 모자람", part["가대"])                    # 접혀 있어도 자료는 모두 있다
+        for u in ("나대", "다대"):
+            self.assertIn("<tbody class='umore'>", part[u])
+        self.assertNotIn("umore", part["라대"])
+        self.assertLess(h.index("다대"), h.index("가대"))
+        two = [dict(row("가대", ln("인문", 5)), name="갑", score="11점"), dict(row("가대", ln("인문", 2)), name="을", first=False, score="22점")]
+        head = visuals._track_table(two, "교과", [], False, None).split("data-go='가대'")[1].split("</tbody>")[0]
+        self.assertIn("을 외 1개", head)                               # 이름·기준·점수를 다른 전형과 섞지 않는다
+        self.assertIn("22점", head)
+        self.assertNotIn("11점", head)
 
     def test_rural(self):
         import rural

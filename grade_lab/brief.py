@@ -15,13 +15,15 @@ import visuals
 
 E = lambda s: html.escape("" if s is None else str(s))  # noqa: E731
 
+LINES, ROWS = 1, 5        # 관심 대학 표: 전형마다 적을 기준 수, 적을 전형 수(A4 한 장에 맞춤)
+
 CSS = """
 .paper-wrap.sheet{margin-bottom:18px;break-after:page;page-break-after:always}.paper-wrap.sheet:last-of-type{break-after:auto;page-break-after:auto}
 @media print{.paper-wrap.sheet{margin:0}}
 .brief ul{margin:0;padding-left:18px}.brief li{margin:3px 0;line-height:1.5}
 .brief .last{background:#fbe9f0;border-radius:10px;padding:10px 14px;line-height:1.6}
 .brief .blank{border:1px solid #d9d5df;border-radius:10px;height:96px;padding:8px 12px;font-size:11.5px;color:#7a7f98}
-.brief .vz{max-height:150px}
+.brief .vz{max-height:150px}.brief .posr{padding:2px 0}.brief .cols{columns:2;column-gap:28px}.brief .cols li{break-inside:avoid}
 @media screen and (max-width:640px){.brief.paper{width:auto!important;min-height:0!important;padding:16px!important;zoom:1!important}.brief .two{grid-template-columns:1fr!important}.brief .kpis{grid-template-columns:1fr 1fr!important}}
 .brief table{font-size:12px}.brief td,.brief th{padding:4px 6px;white-space:normal}
 """
@@ -49,11 +51,20 @@ def render(pf, ov, fs, dg, counsels, uni, targets, cards=(), notes=(), bare=Fals
     pick = (targets or {}).get("univs") or []
     # 전형마다 한 줄. 의예·치의예처럼 따로 정한 기준은 종이가 넘치지 않게 뺀다(학생 카드에는 모두 있다)
     show = lambda r: [ln for ln in r["lines"] if "제외" in ln["label"] or not re.match("의예|치의예|약학부", ln["label"])]  # noqa: E731
+    near = lambda ln: (not ln.get("ok"), ln.get("short") or (99 if ln["count"] else 0))  # noqa: E731
+
+    def mins(r):
+        """맞춘 기준과 적게 모자란 기준부터 LINES개. 기준이 열 개가 넘는 대학이 있어 다 적으면 두 장이 된다."""
+        xs = sorted(show(r), key=near)
+        return " ".join([f"{E(ln['label'])}: " + (f"{E(ln['count'])} · {E(ln['state'])}" if ln["count"] else "최저 없음") for ln in xs[:LINES]]
+                           + ([f"<span style='color:var(--muted)'>(외 {len(xs) - LINES}개)</span>"] if len(xs) > LINES else []))
+    mine = sorted((r for r in uni if r["univ"] in pick), key=lambda r: pick.index(r["univ"]))
     rows = "".join(f"<tr><td class='l'><b>{E(r['univ'])}</b> {r['type']}</td><td class='l'>{E(r['name'])}</td><td class='l'>"
-                   + "<br>".join(f"{E(ln['label'])}: " + (f"{E(ln['count'])} · {E(ln['state'])}" if ln["count"] else "최저 없음") for ln in show(r))
-                   + f"</td><td>{r['score']}</td></tr>" for r in sorted(uni, key=lambda r: pick.index(r["univ"]) if r["univ"] in pick else 99) if r["univ"] in pick)
+                   + mins(r) + f"</td><td style='white-space:nowrap'>{r['score']}</td></tr>" for r in mine[:ROWS])
     uni_t = (f"<table><tr><th class='l'>대학</th><th class='l'>전형</th><th class='l'>최저 맞춘 회차 · 마지막 모의</th><th>교과 점수</th></tr>{rows}</table>" if rows else
              "<p style='margin:0'>아직 고른 관심 대학이 없습니다. 학생 카드 '진학 참고'에서 고르면 여기 나옵니다.</p>")
+    if len(mine) > ROWS:
+        uni_t += f"<p style='margin:4px 0 0'>그 밖에 {len(mine) - ROWS}개 전형은 학생 카드 '진학 참고'에 있습니다.</p>"
     if cards:
         uni_t = goals.brief_table(cards)
     if targets and targets.get("memo"):
@@ -64,7 +75,7 @@ def render(pf, ov, fs, dg, counsels, uni, targets, cards=(), notes=(), bare=Fals
              + last + sec("지금", overview_html.kpis(ov, ranks=False) + visuals.position(ov))
              + "<div class='two'>" + sec("살펴볼 것", li(downs, "특별히 살펴볼 점이 없습니다.")) + sec("먼저 칭찬할 것", li(ups, "꾸준히 이어 온 점을 찾아 이야기해 주세요.")) + "</div>"
              + sec("물어볼 것", li(qs, "요즘 가장 어렵게 느끼는 과목이 무엇인지 먼저 물어보세요."))
-             + (sec("학생 조사에서", "<ul>" + "".join(f"<li>{E(x)}</li>" for x in notes) + "</ul>", "survey") if notes else "")
+             + (sec("학생 조사에서", "<ul class='cols'>" + "".join(f"<li>{E(x)}</li>" for x in notes) + "</ul>", "survey") if notes else "")
              + sec("관심 전형" if cards else "관심 대학", uni_t)
              + "<div class='two'>" + sec("오늘 나눈 이야기", "<div class='blank'></div>") + sec("다음까지 약속", "<div class='blank'>다음 확인일 &nbsp;&nbsp;&nbsp;&nbsp;월 &nbsp;&nbsp;&nbsp;&nbsp;일</div>") + "</div>"
              "<div class='foot'><span>선생님만 보는 종이입니다. 다 쓰면 파쇄해 주세요. 내용은 학생 카드 '의견 · 상담'에 옮겨 적으면 다음 상담 때 다시 나옵니다.</span></div></div>")

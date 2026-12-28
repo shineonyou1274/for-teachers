@@ -38,12 +38,16 @@ CSS = """
 .ucmp td,.ucmp th{padding:7px 8px}.ucmp{border-bottom:1px solid var(--line)}.ucmp td{word-break:keep-all;overflow-wrap:break-word}.ucmp td[rowspan]:not([rowspan='1']){vertical-align:top}
 .ubox{display:flex;gap:8px;align-items:flex-end;margin-top:10px}.ubox label{flex:1 1 0;min-width:0;margin:0}.ubox .btn{white-space:nowrap}
 .ubox.stick-b{position:sticky;bottom:0;z-index:3;background:var(--surface);border-top:1px solid var(--line);margin:10px -16px -16px;padding:10px 16px 12px;border-radius:0 0 14px 14px}
-.ucmp td{white-space:normal;vertical-align:middle}.ucmp .dots{white-space:nowrap}.ucmp td.l{min-width:92px}.ucmp td[class='l']:not([rowspan]){min-width:170px}
+.ucmp td{white-space:normal;vertical-align:middle}.ucmp .dots{white-space:nowrap}.ucmp td.l{min-width:92px}.ucmp td.crit{min-width:170px}
 .ubar{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0}.ubar button{font:inherit;font-size:13.5px;font-weight:600;padding:6px 14px;border-radius:99px;border:1px solid var(--line);background:var(--surface);color:var(--ink);cursor:pointer}
 .ubar button[aria-pressed=true]{background:var(--ink);color:var(--surface);border-color:var(--ink)}
 .ucmp tr.pick td{background:var(--rose-soft)}.ucmp input{accent-color:var(--rose);width:17px;height:17px}
-.ucmp tr[data-go]{cursor:pointer}.ucmp .nw{white-space:nowrap}.rfilter select,.rfilter input{width:auto;margin:0}.ucmp .ph{display:none}
-@media (max-width:640px){.ucmp .np{display:none}.ucmp .ph{display:block;font-size:12.5px}.ucmp td,.ucmp th{padding:6px 5px}.ucmp td.l{min-width:62px}.ucmp td[class='l']:not([rowspan]){min-width:128px}}
+.ucmp .uone:has(.ufold){cursor:pointer}.ucmp tbody tr:last-child td{border-bottom:1px solid var(--line)}.ucmp .umore td{background:var(--sunk)}.ucmp .umore tr.pick td{background:var(--rose-soft)}
+.ufold{font:inherit;font-size:12px;font-weight:600;border:1px solid var(--line);border-radius:99px;background:var(--surface);color:var(--ink-2);padding:1px 9px;cursor:pointer;white-space:nowrap}.ufold::after{content:" ▾"}.ufold[aria-expanded=true]::after{content:" ▴"}
+.uone.open .fo{display:none}
+.ufoldbar{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin:0 0 6px}.ufoldbar button{font:inherit;font-size:12.5px;border:1px solid var(--line);border-radius:99px;background:var(--surface);color:var(--ink);padding:4px 11px;cursor:pointer}.ufoldbar .sub{margin:0 0 0 4px}
+.ucmp .nw{white-space:nowrap}.rfilter select,.rfilter input{width:auto;margin:0}.ucmp .ph{display:none}
+@media (max-width:640px){.ucmp .np{display:none}.ucmp .ph{display:block;font-size:12.5px}.ucmp td,.ucmp th{padding:6px 5px}.ucmp td.l{min-width:62px}.ucmp td.crit{min-width:128px}}
 .dots{display:inline-flex;gap:4px;vertical-align:middle}
 .dots i{width:17px;height:17px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;font-style:normal;font-size:10px;font-weight:700;
   border:1.5px solid var(--line);color:var(--muted)}
@@ -200,7 +204,8 @@ def univ_rows(a, kyo=None, pnu_res=None, al=None) -> list[dict]:
                     continue
                 last = next((h for h in reversed(ln["hist"]) if h["ok"] is not None), None)
                 state = "—" if not last else "맞춤" if last["ok"] else (f"{ln['short']:g}등급 모자람" if ln["short"] else "못 맞춤")
-                lines.append({"label": ln["label"], "text": ln["text"], "hist": ln["hist"], "count": f"{ln['met']}/{ln['n']}" if ln["n"] else "모의 없음", "state": state})
+                lines.append({"label": ln["label"], "text": ln["text"], "hist": ln["hist"], "count": f"{ln['met']}/{ln['n']}" if ln["n"] else "모의 없음", "state": state,
+                              "ok": bool(last and last["ok"]), "short": None if not last or last["ok"] else ln["short"]})
             d = {"univ": u, "type": kind, "name": r["name"], "lines": lines, "first": first, "score": "<span class='na'>—</span>"}
             k = (kyo or {}).get("by", {}).get(u)
             if kind == "교과" and first:         # 교과 점수는 그 대학의 대표 교과전형 식으로 계산한 값이다
@@ -227,35 +232,61 @@ def _near(r):
     return f"{r['near_ok']} / {r['near_n']}" if r["near_n"] >= FEW else f"사례 {r['near_n']}건<br><span class='na' style='font-size:11.5px'>합격 {r['near_ok']}</span>"
 
 
+def _main_line(lines):
+    """접힌 줄에 보일 기준 하나: 마지막 모의에서 맞춘 것, 없으면 가장 적게 모자란 것(같으면 앞의 것)."""
+    has = [ln for ln in lines if ln["count"]]
+    return min(has, key=lambda ln: (not ln["ok"], ln["short"] or 99)) if has else None
+
+
+def _line_cells(ln, extra="", brief=False):
+    """모집단위와 최저 · 최근 모의 · 마지막 회차 세 칸. 휴대전화에서는 뒤 두 칸을 첫 칸 아래에 적는다."""
+    fo = (lambda c: f"<span class='fo'>{c}</span>") if brief else (lambda c: c)       # 펼치면 숨는 부분
+    if not ln["count"]:
+        return f"<td class='l crit na'>{fo('최저 없음 · ' + E(ln['label']))}{extra}</td><td class='np'></td><td class='np'></td>"
+    text = f"<br><span class='na{' np' if brief else ''}' style='font-size:11.5px'>{E(ln['text'])}</span><span class='ph'><b>{E(ln['count'])}</b> · {E(ln['state'])}</span>"
+    dots = f"{_dots(ln['hist'])}<br><span class='na' style='font-size:11.5px'>{E(ln['count'])}</span>"
+    return (f"<td class='l crit'>{fo(E(ln['label']) + text) if not brief else fo(E(ln['label'])) + extra + fo(text)}</td>"
+            f"<td class='np'>{fo(dots)}</td><td class='nw np'>{fo(E(ln['state']))}</td>")
+
+
 def _track_table(rows, kind, picks, al_total, form):
-    trs, by = "", {}
+    """대학마다 한 줄로 접어 둔다. 관심 대학과 마지막 모의로 최저를 맞춘 대학은 펼쳐 둔다. 기준이 하나뿐이면 접을 것이 없다."""
+    body, by = "", {}
     for r in rows:
         if r["type"] == kind:
             by.setdefault(r["univ"], []).append(r)
     for u in sorted(by, key=lambda x: x not in picks):
-        on, total = u in picks, sum(len(r["lines"]) for r in by[u])
-        cls = f" data-go='{E(u)}'" + (" class=pick" if on else "")
+        on, rs = u in picks, by[u]
+        lines = [ln for r in rs for ln in r["lines"]]
+        n, main = len(lines), _main_line(lines)
+        open_, cls = n > 1 and (on or any(ln.get("ok") for ln in lines)), " class=pick" if on else ""
         box = (f"<input form='tgt' type='checkbox' name='univ' value='{E(u)}' aria-label='{E(u)} 관심 대학'{' checked' if on else ''}>" if form else ('★' if on else ''))
-        lead = (f"<td rowspan='{total}'>{box}</td><td class='l' rowspan='{total}'><button type='button' class='linkbtn' style='padding:0'><b>{E(u)}</b></button></td>")
-        for r in by[u]:
-            n = len(r["lines"])
+        extra = (f" <button type='button' class='ufold' aria-expanded='{str(open_).lower()}' aria-label='{E(u)} 기준 {n}개 펼치기'>기준 {n}개</button>" if n > 1 else "")
+        free = " <span class='na fo' style='font-size:11.5px'>최저 없는 모집단위도 있음</span>" if main and any(not ln["count"] for ln in lines) else ""
+        cells = _line_cells(main or lines[0], free + extra, n > 1)
+        r0 = next((r for r in rs if any(ln is main for ln in r["lines"])), rs[0])      # 접힌 줄의 이름·기준·점수는 모두 한 전형의 것
+        score, more = r0["score"], len(rs) - 1
+        body += (f"<tbody class='uone{' open' if open_ else ''}'><tr{cls}><td>{box}</td><td class='l'><button type='button' class='linkbtn' data-go='{E(u)}' style='padding:0'><b>{E(u)}</b></button></td>"
+                 f"<td class='l'><span{' class=fo' if n > 1 else ''}>{E(r0['name'])}{f' 외 {more}개' if more else ''}</span></td>{cells}"
+                 + ((f"<td class='nw'><span class='fo'>{score}</span></td>" if n > 1 else f"<td class='nw'>{score}</td>") if kind == "교과" else "") + (f"<td>{_near(rs[0])}</td>" if al_total else "") + "</tr></tbody>")
+        if n == 1:
+            continue
+        trs = ""
+        for r in rs:
             for i, ln in enumerate(r["lines"]):
-                one = lambda c: f"<td class='nw' rowspan='{n}'>{c}</td>" if i == 0 else ""  # noqa: E731, B023
-                trs += (f"<tr{cls}>{lead}" + (f"<td class='l' rowspan='{n}'>{E(r['name'])}</td>" if i == 0 else "")
-                        + (f"<td class='l na'>최저 없음 · {E(ln['label'])}</td><td class='np'></td><td class='np'></td>" if not ln["count"] else
-                           f"<td class='l'>{E(ln['label'])}<br><span class='na' style='font-size:11.5px'>{E(ln['text'])}</span><span class='ph'><b>{E(ln['count'])}</b> · {E(ln['state'])}</span></td>"
-                           f"<td class='np'>{_dots(ln['hist'])}<br><span class='na' style='font-size:11.5px'>{E(ln['count'])}</span></td><td class='nw np'>{E(ln['state'])}</td>")
-                        + (one(r["score"]) if kind == "교과" else "") + "</tr>")
-                if lead and al_total:      # 선배 기록은 그 대학의 같은 유형 전체에 하나
-                    trs = trs[:-5] + f"<td rowspan='{total}'>{_near(by[u][0])}</td></tr>"
-                lead = ""
-    return (f"<div style='overflow-x:auto'><table class='ucmp'><tr><th>관심</th><th class='l'>대학</th><th class='l'>전형</th><th class='l'>모집단위와 수능 최저</th><th class='np'>최근 모의</th><th class='np'>마지막 회차</th>"
+                one = lambda c, k="l": f"<td class='{k}' rowspan='{len(r['lines'])}'>{c}</td>" if i == 0 else ""  # noqa: E731, B023
+                trs += (f"<tr{cls}>" + (f"<td colspan='2' rowspan='{n}'></td>" if not trs else "") + one(E(r["name"])) + _line_cells(ln)
+                        + (one(r["score"], "nw") if kind == "교과" else "") + (f"<td rowspan='{n}'></td>" if al_total and ln is lines[0] else "") + "</tr>")
+        body += f"<tbody class='umore'{'' if open_ else ' hidden'}>{trs}</tbody>"
+    return ("<div class='ufoldbar'><button type='button' data-all='1'>모두 펼치기</button><button type='button' data-all=''>모두 접기</button>"
+            "<span class='sub'>접힌 줄에는 기준 하나만 보입니다(맞춘 것, 없으면 가장 적게 모자란 것).</span></div>"
+            f"<div style='overflow-x:auto'><table class='ucmp'><thead><tr><th>관심</th><th class='l'>대학</th><th class='l'>전형</th><th class='l'>모집단위와 수능 최저</th><th class='np'>최근 모의</th><th class='np'>마지막 회차</th>"
             + ("<th>교과 점수</th>" if kind == "교과" else "")
-            + (f"<th>비슷한 내신 선배<br>{kind} 합격 / 지원</th>" if al_total else "") + f"</tr>{trs}</table></div>")
+            + (f"<th>비슷한 내신 선배<br>{kind} 합격 / 지원</th>" if al_total else "") + f"</tr></thead>{body}</table></div>")
 
 
 def univ_table(rows, picks=(), al_total=False, form=None):
-    """대학 탭을 하나씩 누르지 않고 먼저 견준다. 교과·종합·농어촌을 나누어 보고, 줄을 누르면 그 대학 탭이 열린다.
+    """대학 탭을 하나씩 누르지 않고 먼저 견준다. 교과·종합·농어촌을 나누어 보고, 대학 이름을 누르면 그 대학 탭이, 줄을 누르면 나머지 기준이 열린다.
     form: 관심 대학을 고칠 수 있으면 {tok, uid, memo}."""
     import rural
     import univinfo
@@ -283,7 +314,10 @@ def univ_table(rows, picks=(), al_total=False, form=None):
             # 같은 대학 칸이 교과·종합 두 표에 있으니 함께 켜고 끈다
             "document.querySelectorAll('.ucmp input[name=univ]').forEach(c=>c.addEventListener('change',()=>document.querySelectorAll('.ucmp input[name=univ]')"
             ".forEach(o=>{if(o.value===c.value)o.checked=c.checked;})));"
-            "document.querySelectorAll('.ucmp tr[data-go]').forEach(t=>t.addEventListener('click',e=>{if(e.target.closest('td').querySelector('input'))return;"
+            "const fold=(t,v)=>{const m=t.nextElementSibling,f=t.querySelector('.ufold');if(!f)return;t.classList.toggle('open',v);m.hidden=!v;f.setAttribute('aria-expanded',v);};"
+            "document.querySelectorAll('.ucmp .uone').forEach(t=>t.addEventListener('click',e=>{if(e.target.closest('[data-go]')||e.target.closest('td').querySelector('input'))return;fold(t,!t.classList.contains('open'));}));"
+            "document.querySelectorAll('.ufoldbar button').forEach(b=>b.addEventListener('click',()=>b.closest('.uview').querySelectorAll('.uone').forEach(t=>fold(t,!!b.dataset.all))));"
+            "document.querySelectorAll('.ucmp [data-go],.pk [data-go]').forEach(t=>t.addEventListener('click',()=>{"
             "const b=[...document.querySelectorAll('.univbar button')].find(x=>x.dataset.univ===t.dataset.go);"
             "if(b){b.click();b.closest('.univbar').scrollIntoView({block:'start',behavior:'smooth'});}}));})();</script>")
 

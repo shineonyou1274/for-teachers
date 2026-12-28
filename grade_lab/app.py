@@ -42,6 +42,7 @@ import running  # noqa: E402
 import univdata  # noqa: E402
 import univlook  # noqa: E402
 import insights  # noqa: E402
+import picked  # noqa: E402
 import brief  # noqa: E402
 import visuals  # noqa: E402
 import naesin_view  # noqa: E402
@@ -230,7 +231,7 @@ def page(title, body, crumb="", user=None):
             "document.getElementById('backbar').hidden=false;document.getElementById('goback').addEventListener('click',function(){"
             "if(history.length>1&&document.referrer.indexOf(location.origin)===0)history.back();else location.href='/';});})();</script>")
     return f"""<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>{E(title)}</title><style>{CSS}{overview_html.CSS}{class_view.CSS}{family_letter.CSS}{brief.CSS}{visuals.CSS}{goals.CSS}{survey.CSS}{stats.CSS}{courses.CSS}{applied.CSS}{board.CSS}{univdata.CSS}{univlook.CSS}{guides.CSS}{PHONE_CSS}</style></head><body>
+<title>{E(title)}</title><style>{CSS}{overview_html.CSS}{class_view.CSS}{family_letter.CSS}{brief.CSS}{visuals.CSS}{goals.CSS}{picked.CSS}{survey.CSS}{stats.CSS}{courses.CSS}{applied.CSS}{board.CSS}{univdata.CSS}{univlook.CSS}{guides.CSS}{PHONE_CSS}</style></head><body>
 <div class="top"><a class="brand" href="/">성적 상담실</a>{nav}{me or "<div class='me'><a href='/login'>선생님 로그인</a></div>"}</div>
 <div class="wrap">{back}{('<div class="crumb">' + crumb + '</div>') if crumb else ''}{body}
 <footer class="foot-note noprint">🔒 {where} · 누가 어느 학생 카드를 열었는지 기록됩니다</footer></div></body></html>"""
@@ -921,6 +922,7 @@ def view_student(con, uid, user, msg=None, term=None, edit_id=None, draft=None, 
     utable = visuals.univ_table(urows, tg["univs"], bool(al.get("total")), form)
     can_write = accounts.can_write_counsels(con, user, uid)
     gcards = goals.html_(goals.build(goals.load(con, uid), adm, urows, ov["mocks"]), uid, user["csrf"] if can_write else None, saved)
+    pcard = picked.html_(picked.build(con, uid, adm, ov["mocks"], records.counsels(con, uid) if accounts.can_see_counsels(con, user, uid) else None))
     surv, sv_ans, ap_tab = [], None, []
     if accounts.can_see_counsels(con, user, uid):
         sv_ans = next((v["a"] for v in survey.load(con, uid).values()), None)
@@ -943,7 +945,7 @@ def view_student(con, uid, user, msg=None, term=None, edit_id=None, draft=None, 
                  f"<div class='card'><ul class='facts'>{qlist}</ul></div>"
                  + (f"<h3 style='margin-top:20px'>목표 잡기</h3><div class='two'>{visuals.goal(ov)}{visuals.leverage(ov)}</div>" if visuals.goal(ov) else "")),
                 ("adm", "진학 참고", {"1": "<div class='notice'>관심 대학을 저장했습니다.</div>", "0": "<div class='notice'>바뀐 내용이 없어 저장하지 않았습니다.</div>"}.get(saved, "")
-                 + gcards + overview_html.admissions_html(adm, pr, kyo, al, utable, (tg["univs"] or [None])[0])),
+                 + pcard + gcards + overview_html.admissions_html(adm, pr, kyo, al, utable, (tg["univs"] or [None])[0])),
                 ("course", "교과 이수", course),
                 ("diag", "과목별 진단",
                  "<p class='sub'><b>난이도별 정답률</b>: 통지표의 문항 정답률 구간(A 쉬움 … E 어려움)별로, 이 학생(●)과 <b>같은 점수대 학생들</b>(회색 눈금)을 비교합니다. "

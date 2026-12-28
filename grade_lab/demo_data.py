@@ -134,6 +134,11 @@ def add_counsels(con, today=None):
             records.save_counsel(con, uid, {"day": day.isoformat(), "target": "학생과 학부모" if parent else "학생",
                                             "method": "전화" if parent else "대면", "topic": topics[(i + k) % len(topics)],
                                             "content": "연습용으로 넣은 상담 기록입니다.", "agreed": "", "next_day": nxt})
+        if i % 3 == 0:                                 # 상담하며 담고, 그 뒤에 하나를 바꾼 학생
+            put = "INSERT INTO targets (uid, univs, memo, created_at) VALUES (?,?,?,?)"
+            con.execute(put, (uid, "부산대|경북대", "", f"{days[-1]}T16:00:00"))
+            con.execute(put, (uid, "부산대|경상국립대", "간호학과", f"{min(d, days[-1] + timedelta(days=9))}T16:00:00"))
+    con.commit()
 
 
 def build(db_path=DEMO_DB) -> Path:
