@@ -44,6 +44,7 @@ CSS = """
 @media (max-width:980px){.rep{grid-template-columns:1fr}}
 .opts label{display:flex;gap:10px;align-items:center;padding:7px 0;border-bottom:1px solid var(--line);font-size:14px;cursor:pointer;margin:0;color:var(--ink)}
 .opts input{width:auto;accent-color:var(--navy)}
+.rep .opts-col{position:sticky;top:14px}@media (max-width:980px){.rep .opts-col{position:static}}
 .paper-wrap{overflow-x:auto;padding:6px 0}
 .paper{""" + LIGHT + """;width:794px;min-height:1123px;margin:0 auto;background:var(--bg);color:var(--ink);border-radius:4px;
   box-shadow:0 10px 30px rgba(20,25,50,.12),0 0 0 1px rgba(20,25,50,.06);padding:30px 44px;position:relative;font-size:13.5px;word-break:keep-all;overflow-wrap:anywhere}
@@ -108,7 +109,7 @@ def _home_tips(o, slips, deeps):
     return tips[:3]
 
 
-def render(con, pf, o, fs, dg, user):
+def render(con, pf, o, fs, dg, user, bare=False):
     cur = pf["enrollments"][-1]
     slips = [s["area"] for s in dg["subjects"] if s["profile"].get("pattern") == "easy_loss"]
     deeps = [s["area"] for s in dg["subjects"] if s["profile"].get("pattern") == "hard_block"]
@@ -179,20 +180,32 @@ def render(con, pf, o, fs, dg, user):
         + sec("op", "담임 의견", f"<div class='note' contenteditable='true' spellcheck='false' data-ph='여기를 눌러 담임 의견을 적어 주세요(인쇄용, 저장되지 않음)'>{E(op_text)}</div>")
         + "<div class='foot'><span>모의고사는 전국연합학력평가, 내신은 학교 성적 자료로 계산 · 학생 본인 자료만 담음</span>"
           "<span data-opt='sign' class='sign'>학부모 확인 <span>&nbsp;</span> (서명)</span></div></div>")
+    if bare:                       # 반 전체 인쇄: 종이만 돌려준다
+        return paper.replace(" id='paper'", "", 1)
+    return (f"<div class='noprint'><h1>가정 통신문</h1><p class='sub'>넣을 내용을 고른 뒤 <b>Ctrl+P</b>(인쇄)로 종이나 PDF로 뽑으세요. "
+            "인쇄 창에서 '배경 그래픽'을 켜면 색이 나옵니다. 담임 의견은 아래 종이에서 바로 고칠 수 있습니다(저장되지는 않습니다).</p></div>"
+            + _rep(f"<div class='paper-wrap'>{paper}</div>", "인쇄하기"))
+
+
+def render_all(title, papers) -> str:
+    """반 전체. papers: render(..., bare=True)로 만든 종이들. 고른 내용은 모든 종이에 함께 적용된다."""
+    return (f"<div class='noprint'><h1>{E(title)}</h1><p class='sub'>번호순으로 모두 {len(papers)}장입니다. 가정에 보내기 전에 학생마다 내용이 맞는지 한 번 훑어보세요. "
+            "담임 의견은 학생 카드에 저장해 둔 올해 의견이 들어가고, 종이에서 바로 고칠 수도 있습니다(고친 글은 저장되지 않습니다).</p></div>"
+            + _rep("<div style='min-width:0'>" + "".join(f"<div class='paper-wrap sheet'>{p}</div>" for p in papers) + "</div>", "모두 인쇄하기"))
+
+
+def _rep(sheets, go) -> str:
     opts = "".join(f"<label><input type='checkbox' data-k='{k}'{' checked' if on else ''}> {E(t)}</label>" for k, t, on in OPTIONS)
     # 내용이 많아 A4(약 1120px)를 넘으면 글자·그래프를 함께 조금 줄여 한 장에 맞춘다(인쇄 직전에도 다시 맞춤)
-    script = ("<script>(function(){const box=[...document.querySelectorAll('.opts input')];const P=document.getElementById('paper');"
-              "let pr=false;function fit(){const s=P.style;s.zoom=s.width='';s.minHeight='0';let z=1;"
+    script = ("<script>(function(){const box=[...document.querySelectorAll('.opts input')];const Ps=[...document.querySelectorAll('.paper')];"
+              "let pr=false;function one(P){const s=P.style;s.zoom=s.width='';s.minHeight='0';let z=1;"
               # 줄인 만큼 종이 폭을 넓게 써서 오른쪽이 비지 않게 한다
               "while(P.scrollHeight*z>1085&&z>.7){z=Math.round((z-.02)*100)/100;s.width=794/z+'px';}s.minHeight=z<1?1100/z+'px':'';"
               # 휴대전화에서는 종이 전체가 보이게 줄인다(인쇄할 때는 원래 크기)
-              "if(!pr&&innerWidth<=640)z*=Math.min(1,P.parentNode.clientWidth/794);P.style.zoom=z<1?String(z):'';}"
+              "if(!pr&&innerWidth<=640)z*=Math.min(1,P.parentNode.clientWidth/794);P.style.zoom=z<1?String(z):'';}function fit(){Ps.forEach(one);}"
               "function sync(){box.forEach(b=>document.querySelectorAll(`[data-opt='${b.dataset.k}']`).forEach(s=>{s.classList.toggle('off',!b.checked);"
               "s.style.display=b.checked?'':'none';}));fit();}box.forEach(b=>b.addEventListener('change',sync));"
-              "P.addEventListener('input',fit);window.addEventListener('beforeprint',()=>{pr=true;fit();});window.addEventListener('afterprint',()=>{pr=false;fit();});sync();})();</script>")
-    return (f"<div class='noprint'><h1>가정 통신문</h1><p class='sub'>넣을 내용을 고른 뒤 <b>Ctrl+P</b>(인쇄)로 종이나 PDF로 뽑으세요. "
-            "인쇄 창에서 '배경 그래픽'을 켜면 색이 나옵니다. 담임 의견은 아래 종이에서 바로 고칠 수 있습니다(저장되지는 않습니다).</p></div>"
-            f"<div class='rep'><aside class='card opts-col'><b>넣을 내용</b><div class='opts' style='margin-top:6px'>{opts}</div>"
+              "Ps.forEach(P=>P.addEventListener('input',()=>one(P)));window.addEventListener('beforeprint',()=>{pr=true;fit();});window.addEventListener('afterprint',()=>{pr=false;fit();});sync();})();</script>")
+    return (f"<div class='rep'><aside class='card opts-col'><b>넣을 내용</b><div class='opts' style='margin-top:6px'>{opts}</div>"
             "<p class='sub' style='margin-top:10px'>상담 기록, 다른 학생과의 비교, 진학 추정은 넣지 않습니다.</p>"
-            "<button class='btn pri' type='button' onclick='window.print()' style='margin-top:8px;width:100%'>인쇄하기</button></aside>"
-            f"<div class='paper-wrap'>{paper}</div></div>{script}")
+            f"<button class='btn pri' type='button' onclick='window.print()' style='margin-top:8px;width:100%'>{go}</button></aside>{sheets}</div>{script}")

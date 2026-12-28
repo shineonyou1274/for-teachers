@@ -248,7 +248,7 @@ def _line_cells(ln, extra="", brief=False):
 
 
 def _track_table(rows, kind, picks, al_total, form):
-    """대학마다 한 줄로 접어 둔다. 관심 대학과 마지막 모의로 최저를 맞춘 대학은 펼쳐 둔다. 기준이 하나뿐이면 접을 것이 없다."""
+    """대학마다 한 줄로 접어 둔다. 마지막 모의로 최저를 맞춘 대학만 펼쳐 둔다. 담은 대학은 맨 위에 색으로 표시한다. 기준이 하나뿐이면 접을 것이 없다."""
     body, by = "", {}
     for r in rows:
         if r["type"] == kind:
@@ -257,7 +257,7 @@ def _track_table(rows, kind, picks, al_total, form):
         on, rs = u in picks, by[u]
         lines = [ln for r in rs for ln in r["lines"]]
         n, main = len(lines), _main_line(lines)
-        open_, cls = n > 1 and (on or any(ln.get("ok") for ln in lines)), " class=pick" if on else ""
+        open_, cls = n > 1 and any(ln.get("ok") for ln in lines), " class=pick" if on else ""
         box = (f"<input form='tgt' type='checkbox' name='univ' value='{E(u)}' aria-label='{E(u)} 관심 대학'{' checked' if on else ''}>" if form else ('★' if on else ''))
         extra = (f" <button type='button' class='ufold' aria-expanded='{str(open_).lower()}' aria-label='{E(u)} 기준 {n}개 펼치기'>기준 {n}개</button>" if n > 1 else "")
         free = " <span class='na fo' style='font-size:11.5px'>최저 없는 모집단위도 있음</span>" if main and any(not ln["count"] for ln in lines) else ""

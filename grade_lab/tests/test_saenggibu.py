@@ -51,11 +51,27 @@ class Read(unittest.TestCase):
         self.assertEqual(g2, ["문학", "대수", "영어Ⅰ", "물리학", "화학"])     # 머리줄 없이 다음 쪽으로 이어진 표
         self.assertIn("인공지능 기초", [r["subject"] for r in a["rows"]])
 
-    def test_reads_no_free_text(self):
-        """세부능력 및 특기사항·창체 글·담임 이름은 결과 어디에도 없어야 한다."""
+    def test_reads_texts_and_joins_lines(self):
+        """세특·창체·행특 글이 원문 그대로 이어진다(칸 끝에서 잘린 낱말, 쪽을 넘어간 글, 한 칸에 든 여러 과목)."""
+        got = {(t["grade"], t["area"], t["subject"]): t["body"] for t in self.res["students"][0]["texts"]}
+        self.assertEqual(got, {(g, a, s): b for g, a, s, b in self.truth["students"][0]["texts"]})
+        self.assertEqual(self.res["students"][1]["texts"], [])
+
+    def test_leaves_private_things_out(self):
+        """주민등록번호·담임 이름·학적·독서는 결과 어디에도 없어야 한다."""
         blob = json.dumps(self.res, ensure_ascii=False)
-        for word in ("읽지 않아야", "가상 활동", "박담임", "이담임", "가상 도서", "입학"):
+        for word in ("900101", "1234567", "박담임", "이담임", "가상 도서", "입학", "성별"):
             self.assertNotIn(word, blob)
+
+    def test_joining_rules(self):
+        words = {"실험을": 3, "탐구를": 2, "과정에서": 1}
+        for a, b, want in (("이 실", "험을 함", "이 실험을 함"), ("탐구를", "진행함", "탐구를 진행함"), ("과정", "에서 봄", "과정에서 봄"), ("값", "을 잼", "값을 잼"), ("함", ". 다음", "함. 다음")):
+            self.assertEqual(self.sg.join_lines(a + "\n" + b, words), want)
+
+    def test_colon_in_text_is_not_a_subject(self):
+        got = self.sg.split_subjects("문학: 시를 읽음.\n참고: 출처를 밝힘.\n독서와\n작문: 글을 씀.", ["문학", "독서와 작문"])
+        self.assertEqual([s for s, _ in got], ["문학", "독서와 작문"])
+        self.assertIn("참고: 출처를", got[0][1])
 
     def test_credit_check_catches_error(self):
         res = self.sg.read_pdf(FIX / "saenggibu_broken.pdf")
@@ -166,6 +182,51 @@ class Save(unittest.TestCase):
         s = [x for x in naesin_view.student_naesin(self.con, self.uid()) if x["label"] == "고2 1학기"][0]
         r = {x["subject"]: x for x in s["subjects"]}["문학"]
         self.assertEqual((r["total"], r["grade"], r["achievement"]), (87, 2, "B"))
+
+    def test_texts_are_saved_and_newer_print_wins(self):
+        self.roster()
+        rep = store.import_file(self.con, FIX / "saenggibu_sample.pdf")
+        self.assertEqual(rep["texts"], {"new": 1, "none": 1})
+        n = lambda: self.con.execute("SELECT COUNT(*), MAX(printed) FROM saenggibu_text WHERE uid=?", (self.uid(),)).fetchone()  # noqa: E731
+        self.assertEqual(n(), (8, "2026-12"))
+        t = lambda b: [{"grade": 1, "area": "세특", "subject": "문학", "body": b}]  # noqa: E731
+        self.assertEqual(store.save_texts(self.con, self.uid(), {"texts": t("옛글"), "printed": (2026, 9)}, 1), "old")
+        self.assertEqual(n()[0], 8)
+        self.assertEqual(store.save_texts(self.con, self.uid(), {"texts": t("새 글"), "printed": (2027, 1)}, 1), "changed")
+        self.assertEqual(n(), (1, "2027-01"))
+
+    def test_analysis_shows_sentences(self):
+        import saengtext
+        self.roster()
+        store.import_file(self.con, FIX / "saenggibu_sample.pdf")
+        d = saengtext.build(self.con, self.uid())
+        self.assertIn("현수교", [c["word"] for c in d["chain"]])
+        self.assertEqual([p["where"] for p in d["plans"]], ["1학년 진로활동"])
+        self.assertIn((2, "문학"), d["missing"])
+        self.assertNotIn((1, "공통국어2"), d["missing"])              # '공통국어1·공통국어2'로 적힌 세특
+        self.assertNotIn((1, "한국사1"), d["missing"])
+        self.assertTrue(all(q["text"] for q in d["questions"]))        # 질문마다 근거 문장
+        h = saengtext.tab_html(d, self.uid(), "t")
+        self.assertNotRegex(h, "합격률|합격 가능|상위 [0-9]")
+        self.assertIsNone(saengtext.build(self.con, self.uid("2308")))
+        self.assertIn("아직 학생부 글이 없습니다", saengtext.tab_html(None, "x"))
+
+    def test_plan_with_a_result_is_not_listed(self):
+        import saengtext
+        r = lambda b: [{"grade": 1, "area": "진로", "subject": "", "body": b}]  # noqa: E731
+        self.assertEqual(len(saengtext.find_plans(r("물의 성질을 조사하기로 함."))), 1)
+        self.assertEqual(saengtext.find_plans(r("물의 성질을 조사하기로 함. 실험하여 끓는점을 측정함.")), [])
+
+    def test_only_counselors_see_texts(self):
+        import app
+        self.roster()
+        store.import_file(self.con, FIX / "saenggibu_sample.pdf")
+        self.assertIn("id='sgf'", app.view_student(self.con, self.uid(), ADMIN))
+        math = dict(ADMIN, is_admin=0, id=9, assignments=[{"year": 2026, "grade": 2, "class": 3, "kind": "교과", "subject": "수학"}])
+        h = app.view_student(self.con, self.uid(), math)
+        self.assertNotIn("id='sgf'", h)
+        self.assertNotIn("현수교", h)
+        self.assertIsNone(app.view_saeng(self.con, math, 2026, 2, 3))
 
     def test_upload_screen(self):
         import uploads

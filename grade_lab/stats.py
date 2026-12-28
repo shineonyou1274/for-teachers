@@ -249,8 +249,7 @@ def _survey(sv, base):
 
 def render(d, base):
     y, g, c = d["y"], d["g"], d["c"]
-    head = (f"<div class='pn' style='float:right'><a class='btn' href='/class?{base}'>반 성적 지도</a></div>"
-            f"<h1>{g}학년 {c}반 통계</h1>")
+    head = f"<h1>{g}학년 {c}반 통계</h1>"
     if not d["last"]:
         return (f"<div class='st'>{head}<div class='notice'>저장된 모의고사가 아직 없습니다. 통지표를 올리면 성적 통계가 나옵니다.</div>"
                 + _survey(d["survey"], base) + "</div>")

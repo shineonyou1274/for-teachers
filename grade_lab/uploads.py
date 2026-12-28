@@ -1,6 +1,6 @@
 """화면에서 성적 파일 올리기. 시험이 끝나면 담임·학년부가 바로 올린다.
 
-- 모의고사 통지표 PDF, 나이스 학교생활기록부 PDF(교과 성적만), 학교 모의고사 성적 시트, 내신 전과목 일람표 엑셀(.xlsx, 구글 시트는 '파일 → 다운로드 → Microsoft Excel'로 받은 것)
+- 모의고사 통지표 PDF, 나이스 학교생활기록부 PDF(교과 성적과 세특·창체·행특 글), 학교 모의고사 성적 시트, 내신 전과목 일람표 엑셀(.xlsx, 구글 시트는 '파일 → 다운로드 → Microsoft Excel'로 받은 것)
 - 학년 명부 CSV(관리자만, 학년도 필요)
 올린 파일은 성적 저장 파일 옆의 임시 폴더에 잠깐 두었다가 읽고 바로 지운다(원본 파일을 남기지 않는다).
 """
@@ -59,7 +59,7 @@ def exam_name(exam_id: str | None) -> str:
     if not exam_id:
         return "알 수 없는 시험"
     if exam_id == "학생부":
-        return "학교생활기록부 교과 성적 (내신)"
+        return "학교생활기록부"
     p = exam_id.split("-")
     if len(p) == 4 and p[3].startswith("지필"):
         return f"{p[0]}학년도 {p[1]}학기 {p[2]} 지필 {p[3][2:]}회 (내신)"
@@ -106,6 +106,11 @@ def _result_of(rep, fname) -> dict:
                     + (f" · 바꿈 {rep['replaced']}명" if rep["replaced"] else "")
                     + (f" · 저장하지 않음 {len(rep['held'])}건" if rep["held"] else "")
                     + (f" · 지금 명부에 없는 학생 {rep['gone']}명은 " + ("등급 계산에만 넣음" if rep.get("ranked") else "저장하지 않음") if rep.get("gone") else ""))
+    if rep.get("texts"):
+        t = rep["texts"]
+        names = (("new", "새로 저장"), ("changed", "새 출력본으로 바꿈"), ("same", "그대로"), ("old", "더 나중 출력본이 있어 넣지 않음"), ("none", "글을 찾지 못함"))
+        r["summary"] = "성적: " + r["summary"] + " / 학생부 글: " + " · ".join(f"{w} {t[k]}명" for k, w in names if t.get(k))
+        r["go"] = "saeng"
     if rep.get("roster_made"):
         m = rep["roster_made"]
         r["summary"] += f" · 파일로 명부 만듦(새 학생 {m['new']}명, 작년과 이음 {m['linked']}명, 확인 필요 {len(m['pending'])}명)"
@@ -177,6 +182,7 @@ def handle(con, db_path, user, fields, files) -> list[dict]:
             tmp.write_bytes(data)
             if ext == ".pdf" and guides.is_guide(tmp, fname):
                 # 대학 모집요강(학생 자료 없음). 원본 PDF를 보관한다
+                r["go"] = "guide"
                 r["title"] = "모집요강"
                 if not user["is_admin"]:
                     r["problems"].append("모집요강은 관리자만 넣을 수 있습니다.")
@@ -194,6 +200,7 @@ def handle(con, db_path, user, fields, files) -> list[dict]:
                 continue
             history = ext == ".pdf" and hakjeok.is_history(tmp)
             if history and not user["is_admin"]:
+                r["go"] = "roster"
                 r["title"] = "나이스 학년이력(명부)"
                 r["problems"].append("명부는 관리자만 넣을 수 있습니다.")
                 continue
@@ -203,10 +210,12 @@ def handle(con, db_path, user, fields, files) -> list[dict]:
                     y = (fields.get("year") or "").strip()
                     year = int(y) if y.isdigit() and 2000 <= int(y) <= 2100 else res["year"]
                     if not year:
+                        r["go"] = "roster"
                         r["title"] = "나이스 학년이력(명부)"
                         r["problems"].append("파일에서 출력일을 찾지 못했습니다. 아래 학년도 칸에 올해 학년도를 적고 다시 올려 주세요.")
                         continue
                 rows = res["students"] if history else store.read_roster_csv(tmp)
+                r["go"] = "roster"
                 r["title"] = f"{year}학년도 명부" + (" · 나이스 학년이력 " + ", ".join(sorted({f"{s['grade']}학년 {s['class']}반" for s in rows})) if history else "")
                 if history and not rows:
                     r["problems"] += [f"{w}: {why}" for w, why in res["problems"]] or ["읽은 학생이 없습니다. 나이스에서 학년이력을 PDF로 다시 저장해 주세요."]
@@ -236,6 +245,7 @@ def handle(con, db_path, user, fields, files) -> list[dict]:
                 continue
             if ext == ".zip" or univdata_book(ext, tmp):
                 # 대입 자료(학생 자료 없음). 통째로 바뀌므로 관리자만
+                r["go"] = "univ"
                 r["title"] = "대입 자료"
                 if not user["is_admin"]:
                     r["problems"].append("대입 자료는 관리자만 넣을 수 있습니다.")
@@ -252,6 +262,7 @@ def handle(con, db_path, user, fields, files) -> list[dict]:
                 continue
             if ext in (".xlsx", ".xlsm") and schedule.is_calendar(tmp):
                 # 학교 연간 계획표(학생 자료 없음). 그 학년도 일정이 통째로 바뀌므로 관리자만
+                r["go"] = "calendar"
                 r["title"] = "학사일정"
                 if not user["is_admin"]:
                     r["problems"].append("학사일정은 관리자만 넣을 수 있습니다.")
@@ -268,6 +279,7 @@ def handle(con, db_path, user, fields, files) -> list[dict]:
                 continue
             if ext in (".xlsx", ".xlsm") and courses.is_course_workbook(tmp):
                 # 학과별 권장과목(학생 자료 없음). 통째로 바뀌므로 관리자만
+                r["go"] = "ref"
                 r["title"] = "학과별 권장과목"
                 if not user["is_admin"]:
                     r["problems"].append("학과별 권장과목은 관리자만 넣을 수 있습니다.")
@@ -284,6 +296,7 @@ def handle(con, db_path, user, fields, files) -> list[dict]:
                 continue
             if ext in (".xlsx", ".xlsm") and alumni.is_alumni_workbook(tmp):
                 # 선배 대입 기록(이름·반·번호는 읽지 않음). 통째로 바뀌므로 관리자만
+                r["go"] = "ref"
                 r["title"] = "선배 대입 기록"
                 if not user["is_admin"]:
                     r["problems"].append("선배 대입 기록은 관리자만 넣을 수 있습니다.")

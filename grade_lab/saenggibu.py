@@ -1,4 +1,4 @@
-"""나이스(4세대) '학교생활기록부' PDF에서 '교과학습발달상황'의 성적 표만 읽는다. AI는 쓰지 않는다.
+"""나이스(4세대) '학교생활기록부' PDF에서 교과 성적 표와 학생부 글(세특·창체·행특)을 읽는다. AI는 쓰지 않는다.
 
 읽는 것
   - 쪽마다 맨 아래 표: 반 · 번호 · 성명, 출력한 날짜, 쪽 번호 → 학생마다 쪽을 나눈다(반 PDF 하나에 여러 명이 있어도 된다).
@@ -9,8 +9,11 @@
       교양          학기 | 교과 | 과목 | 학점 | 이수여부 | 비고
     학기 칸이 비면 위 줄과 같은 학기다. 표가 다음 쪽으로 이어져도 된다. '이수학점 합계'로 학점을 검산한다.
 
-읽지 않는 것: 주민등록번호·주소·가족 등 인적사항, 출결, 수상, 창의적 체험활동, 세부능력 및 특기사항,
-  독서, 행동특성 및 종합의견. 이 부분의 글자는 저장하지도, 화면에 내보내지도 않는다.
+  - 글: '6. 창의적 체험활동상황'(자율·동아리·진로, 희망분야), 과목별 '세부능력 및 특기사항', '행동특성 및 종합의견'.
+    칸에 맞춰 잘린 줄은 그 파일에 온전히 나온 낱말을 보고 잇는다(반 전체 파일일수록 낱말이 많아 정확하다).
+
+읽지 않는 것: 주민등록번호·주소·가족 등 인적사항, 담임 이름, 출결, 수상, 자격증, 학교폭력 조치, 봉사 실적, 독서.
+  이 부분의 글자는 저장하지도, 화면에 내보내지도 않는다.
 
 학년도: 출력 날짜로 지금 학년도를 정하고(3월부터 새 학년도), 1쪽 표의 마지막 학년을 지금 학년으로 본다.
   예) 2026년 12월에 출력, 마지막 학년이 2학년 → 2학년은 2026학년도, 1학년은 2025학년도.
@@ -153,6 +156,20 @@ class _Student:
         self.credit_sum = 0
         self.credit_subjects = []  # 검산이 틀렸을 때 어떤 과목을 읽었는지 보여 주려고
         self.pages = 0
+        self.texts = []            # [학년, 영역, 글 조각(줄바꿈 그대로)]  세특은 학년마다 한 덩이로 모아 나중에 과목으로 나눈다
+        self.tkind = None          # 지금 이어지는 글 표: act(창체) · beh(행특) · sek(세특)
+        self.tgrade = self.tarea = None
+        self.tcols = 0
+
+    def add_text(self, area, body):
+        body = RRN.sub("******-*******", body or "").strip()
+        if len(_t(body)) < 2 or _t(body) == "해당사항없음":
+            return
+        for x in self.texts:
+            if x[0] == self.tgrade and x[1] == area:
+                x[2] += "\n" + body
+                return
+        self.texts.append([self.tgrade, area, body])
 
 
 def _history(table) -> list[dict] | None:
@@ -170,6 +187,141 @@ def _history(table) -> list[dict] | None:
     return None
 
 
+RRN = re.compile(r"\d{6}\s*-\s*[1-4]\d{6}")
+ACT = {"자율·자치활동": "자율", "자율활동": "자율", "자율자치활동": "자율", "동아리활동": "동아리", "진로활동": "진로", "봉사활동": "봉사"}
+
+
+def _take_text(st: _Student, rows: list[list]) -> bool:
+    """창체·행특·세특 글이 든 표면 읽고 True."""
+    top = "".join(_t(c) for c in rows[0]).replace("ㆍ", "·")
+    if "창의적체험활동상황" in top or "행동특성및종합의견" in top:
+        kind, rows = ("act" if "창의적" in top else "beh"), rows[1:]
+    elif "세부능력및특기사항" in top and st.started and len(top) < 40:
+        kind, rows = "sek", rows[1:]
+    elif st.tkind and len(rows[0]) == st.tcols and _t(rows[0][0]) in ("", "1", "2", "3") and st.tkind != "sek":
+        kind = st.tkind                            # 머리줄 없이 다음 쪽으로 이어진 표
+    elif st.tkind == "sek" and st.started and len(rows[0]) == 1 and len(top) > 40 and not top.startswith("<"):
+        kind = "sek"
+    else:
+        st.tkind = None
+        return False
+    st.tkind = kind
+    if rows:
+        st.tcols = len(rows[0])
+    for row in rows:
+        cells = [_t(c).replace("ㆍ", "·") for c in row]
+        if kind == "sek":
+            st.tgrade = st.grade
+            st.add_text("세특", "\n".join(c for c in row if c))
+            continue
+        if "영역" in cells or cells[0] == "학년":
+            continue
+        if cells[0] in ("1", "2", "3"):
+            st.tgrade = int(cells[0])
+        if st.tgrade is None:
+            continue
+        if kind == "beh":
+            st.add_text("행특", max((c or "" for c in row[1:]), key=len, default=""))
+            continue
+        st.tarea = next((ACT[c] for c in cells if c in ACT), st.tarea)
+        if "희망분야" in cells:
+            st.add_text("희망분야", next((c for c in row[cells.index("희망분야") + 1:] if _t(c)), ""))
+            continue
+        body = max((c or "" for c, k in zip(row[1:], cells[1:]) if k not in ACT), key=len, default="")
+        if st.tarea and len(_t(body)) > 5:
+            st.add_text(st.tarea, body)
+    return True
+
+
+def _word(s):
+    return re.sub(r"^[^가-힣A-Za-z0-9]+|[^가-힣A-Za-z0-9]+$", "", s)
+
+
+def words_in(bodies) -> dict:
+    """줄 가운데 낱말(줄 끝에서 잘리지 않은 것)과 나온 횟수."""
+    out = {}
+    for b in bodies:
+        for ln in b.split("\n"):
+            for w in ln.split()[1:-1]:
+                w = _word(w)
+                if w:
+                    out[w] = out.get(w, 0) + 1
+    return out
+
+
+ALONE_NO = set("를을이가은는의에와과도만로서께랑적제성화들함임음력감점상율량체법며고여")     # 줄 앞에 혼자 오면 앞말에 붙는 글자
+ENDS = re.compile(r"(을|를|은|는|이|가|의|에|에서|에게|으로|로|와|과|도|만|며|하여|하고|하는|해|한|할|된|및|고|게|던|보다|부터|까지|통해|대해|위해)$")
+
+
+TAIL = re.compile(r"(하[는려여며고였]|적[인으]|[었였았겠]|성[이을은과]|되[는어며었]|해$)")               # 앞말에 붙여 쓰는 꼬리
+ALONE_OK = set("및등이그한수것더각팀글데후시중때전본두세네첫또잘못꼭왜곧내제새온옛몸말물빛열힘점면선원값식글책꿈길일날곳쪽뒤앞속밖위")     # 한 글자로도 쓰는 말
+
+
+def join_lines(body: str, words: dict) -> str:
+    """칸 너비에 맞춰 잘린 줄을 잇는다. 낱말 한가운데서 잘린 자리는 붙이고, 낱말 사이는 띄운다."""
+    out = ""
+    for ln in body.split("\n"):
+        ln = re.sub(r"\s+", " ", ln).strip()
+        if not ln:
+            continue
+        if not out:
+            out = ln
+            continue
+        a, b = _word(out.split(" ")[-1]), _word(ln.split(" ")[0])
+        glue = False
+        if re.match(r"[.,)\]'’”·]", ln):
+            glue = True
+        elif re.search(r"[가-힣A-Za-z0-9]$", out) and re.match(r"[가-힣A-Za-z0-9]", ln):
+            j, na, nb = words.get(_word(out.split(" ")[-1] + ln.split(" ")[0]), 0), words.get(a, 0), words.get(b, 0)
+            if len(b) == 1 and b in ALONE_NO or TAIL.match(b) and (b[0] in "었였았겠" or not ENDS.search(a)) or len(a) == 1 and a not in ALONE_OK and re.match("[가-힣]", a):
+                glue = True
+            elif j:
+                glue = not na or not nb or j >= na + nb
+            else:
+                glue = not na and not nb and not ENDS.search(a)
+        out += ln if glue else " " + ln
+    return out
+
+
+def split_subjects(text: str, known) -> list[tuple[str, str]]:
+    """세특 한 덩이 → [(과목, 글)]. 줄 앞의 '과목: '에서 나눈다. 아는 과목 이름일 때만 나눈다(본문의 쌍점과 헷갈리지 않게)."""
+    import subjects
+    keys = {_t(k): k for k in known}
+
+    def ok(name):
+        n = _t(name)
+        parts = n.split("·")
+        real = lambda x: x in keys or bool(subjects.norm(x) in subjects.FULL)  # noqa: E731
+        return real(n) or all(real(p) for p in parts)
+    heads = [m for m in re.finditer(r"(?:^|\n)[ \t]*(?:\(([12])학기\)[ \t]*)?([^\n:.]{1,30}(?:\n[^\n:.]{1,16})?)[ \t]*:(?=\s)", text) if ok(m.group(2))]
+    if not heads:
+        return [("", text)] if len(_t(text)) >= 15 else []
+    out = [("", text[:heads[0].start()])] if len(_t(text[:heads[0].start()])) >= 15 else []
+    for m, nx in zip(heads, heads[1:] + [None]):
+        # 이름이 줄 끝에서 잘렸으면 띄어쓰기를 알 수 없으므로 성적 표에 적힌 이름을 쓴다
+        full = _t(m.group(2))
+        name = keys.get(full) or "·".join(keys.get(p) or subjects.FULL.get(subjects.norm(p), p) for p in full.split("·"))
+        body = text[m.end():nx.start() if nx else len(text)].strip()
+        if body:
+            out.append((name + (f" ({m.group(1)}학기)" if m.group(1) else ""), body))
+    return out
+
+
+def _texts(students: list):
+    """읽은 글 조각을 줄을 이어 [{grade, area, subject, body}]로. 파일 전체의 낱말로 줄을 잇는다."""
+    words = words_in(x[2] for s in students for x in s.texts)
+    for s in students:
+        got = {}
+        for g, area, body in s.texts:
+            if g is None:
+                continue
+            parts = split_subjects(body, [r["subject"] for r in s.rows]) if area == "세특" else [("", body)]
+            for subj, b in parts:
+                b = join_lines(b, words)
+                got[(g, area, subj)] = got[(g, area, subj)] + " " + b if (g, area, subj) in got else b
+        s.out_texts = [{"grade": g, "area": a, "subject": sj, "body": b} for (g, a, sj), b in got.items()]
+
+
 def _take_table(st: _Student, rows: list[list]):
     if not rows:
         return
@@ -180,6 +332,13 @@ def _take_table(st: _Student, rows: list[list]):
         st.credit_subjects = []
         st.ncols = len(rows[1]) if len(rows) > 1 else 0
         body = rows[2:]
+    elif _header_map(rows[0]) and "원점수/과목평균" not in "".join(_t(c) for c in rows[0]):
+        # 체육·예술 표나 교양 표가 다음 쪽으로 이어지면 제목('<체육·예술…>') 없이 머리줄만 다시 나온다
+        k = LIB_KIND if "이수여부" in [_t(c) for c in rows[0]] else PE_KIND
+        if st.kind != k:
+            st.semester, st.credit_sum, st.credit_subjects = None, 0, []
+        st.kind, st.hmap, st.ncols = k, _header_map(rows[0]), len(rows[0])
+        body = rows[1:]
     elif _header_map(rows[0]):
         if st.kind != MAIN_KIND:                  # 새 일반 과목 표(이어지는 표면 학기·학점 합을 그대로 둔다)
             st.semester, st.credit_sum, st.credit_subjects = None, 0, []
@@ -269,13 +428,19 @@ def read_pdf(path) -> dict:
                         if h:
                             st.history = h
                             continue
+                    if rows and _take_text(st, rows):
+                        if st.started:
+                            st.kind = st.hmap = None
+                        continue
                     if st.started:
                         _take_table(st, rows)
+            page.close()           # 반 전체 파일(수백 쪽)을 읽는 동안 메모리가 쌓이지 않게
+    _texts(out["students"])
     res = []
     for s in out["students"]:
         f = s.foot
         d = {"name": f["name"], "class": f["class"], "number": f["number"], "printed": f.get("printed"),
-             "history": s.history, "rows": s.rows, "problems": list(s.problems), "first_page": s.first_page}
+             "history": s.history, "rows": s.rows, "problems": list(s.problems), "first_page": s.first_page, "texts": s.out_texts}
         if not s.history:
             d["problems"].append("1쪽의 학년·반·번호 표를 찾지 못함")
         if not f.get("printed"):
@@ -287,6 +452,7 @@ def read_pdf(path) -> dict:
             d["cur_grade"] = cur["grade"]
             if (cur["class"], cur["number"]) != (f["class"], f["number"]):
                 d["problems"].append("1쪽 표의 지금 반·번호와 아래쪽 반·번호가 다름")
+        d["who_ok"] = not d["problems"][len(s.problems):]        # 누구인지는 분명한지(성적 검산이 틀려도 글은 저장할 수 있다)
         if not s.rows and not d["problems"]:
             d["problems"].append("교과학습발달상황 성적 표를 찾지 못함")
         seen = set()

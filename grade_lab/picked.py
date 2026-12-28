@@ -28,7 +28,9 @@ CSS = """
 .dockh{display:flex;justify-content:space-between}.dockp ul{list-style:none;margin:8px 0;padding:0}.dockp li{display:flex;justify-content:space-between;align-items:flex-start;gap:10px;padding:9px 0;border-top:1px solid var(--line);word-break:keep-all}
 .dockp li form{margin:0}.dockp li small{display:block;font-size:12px;color:var(--muted);line-height:1.5}.dockp li div .linkbtn{padding:0;white-space:normal;text-align:left}
 .dockm{position:absolute;right:0;bottom:calc(100% + 8px);max-width:min(340px,calc(100vw - 28px));width:max-content;font-size:13.5px;border-radius:10px;background:var(--good-soft);color:var(--ink);padding:7px 12px;box-shadow:0 4px 14px rgba(10,16,34,.2)}.dockm:empty{display:none}.dockm.bad{background:var(--warn-soft);color:var(--warn-ink)}
-@media (max-width:640px){.dock{right:14px;bottom:14px}}
+/* 화면이 넓지 않으면 표와 단추를 가리지 않게 둥글고 작게 */
+@media (max-width:1420px){.dock{right:12px;bottom:14px}.dockb{width:64px;height:64px;padding:0;font-size:12.5px;line-height:1.35;border-radius:50%}.dockb b{display:block;width:max-content;margin:1px auto 0;padding:0 7px;font-size:12px}}
+#adm:has(.dockb){padding-bottom:84px}
 .pk details{margin-top:10px;font-size:13px}.pk details li{margin:3px 0}
 """
 

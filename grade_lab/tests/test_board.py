@@ -105,10 +105,45 @@ class Web(unittest.TestCase):
         self.assertEqual(h.count("상담 한 장 · 선생님용"), 1)
         self.assertNotIn("id='paper'", h)
         self.assertIn("모두 인쇄하기", h)
-        self.assertIn("/brief/all?y=2026&g=2&c=1", self.get(self.hr, "/class?y=2026&g=2&c=1")[1])
+        self.assertIn("/print?y=2026&g=2&c=1", self.get(self.hr, "/class?y=2026&g=2&c=1")[1])
+        self.assertIn("/brief/all?y=2026&g=2&c=1", self.get(self.hr, "/print?y=2026&g=2&c=1")[1])
         self.assertEqual(self.get(self.hr11, "/brief/all?y=2026&g=2&c=1")[0], 403)
         self.assertEqual(self.get(None, "/brief/all?y=2026&g=2&c=1")[0], 303)
         self.assertGreaterEqual(self.count("SELECT COUNT(*) FROM audit WHERE action='brief_all'"), 1)
+
+    def test_print_all_letters(self):
+        u = "/letter/all?y=2026&g=2&c=1"
+        st, h, _ = self.get(self.hr, u)
+        self.assertEqual(st, 200)
+        self.assertEqual(h.count("class='paper-wrap sheet'"), 1)
+        self.assertNotIn("id='paper'", h)
+        self.assertEqual(h.count("class='opts"), 1)                                  # 고르는 칸은 한 벌
+        self.assertEqual(self.get(self.hr11, u)[0], 403)
+        self.assertEqual(self.get(self.hr11, "/print?y=2026&g=2&c=1")[0], 403)
+        self.assertEqual(self.get(None, u)[0], 303)
+        self.assertGreaterEqual(self.count("SELECT COUNT(*) FROM audit WHERE action='letter_all'"), 1)
+
+    def test_class_bar_is_same_everywhere(self):
+        for path in ("class", "stats", "board", "survey", "applied", "saeng", "print", "letter/all", "brief/all"):
+            h = self.get(self.hr, f"/{path}?y=2026&g=2&c=1")[1]
+            bar = h.split("class='cbar")[1].split("</nav>")[0]
+            self.assertEqual(bar.count("<a "), 7, path)
+            self.assertEqual(bar.count("aria-current"), 1, path)
+
+    def test_today_list(self):
+        import board
+        r = lambda n, left, since, met=1: {"m": {"number": n, "name": f"가{n}", "uid": f"u{n}"}, "left": left, "since": since, "n": met}  # noqa: E731
+        bd = {"rows": [r(1, None, None, 0), r(2, None, 45), r(3, -2, 10), r(4, 0, 3), r(5, 9, 40), r(6, None, 5)]}
+        self.assertEqual([x[3]["m"]["number"] for x in board.today_items(bd)], [3, 4, 1, 2])   # 확인일을 잡아 둔 5번은 아직 아니다
+        self.assertIn("오래 못 만난 학생도 없습니다", board.today_html([((2026, 2, 1), {"rows": []})]))
+        self.assertEqual(board.today_html([]), "")
+
+    def test_where_to_go_after_upload(self):
+        import app
+        hr = {"assignments": [{"year": 2026, "grade": 2, "class": 1, "kind": "담임"}]}
+        self.assertIn("/class?y=2026&g=2&c=1", app.after_upload([{"ok": True}], hr))
+        self.assertNotIn("/class?", app.after_upload([{"ok": True, "go": "calendar"}], hr))
+        self.assertEqual(app.after_upload([{"ok": False}], hr), "")
 
     def test_long_upload_report_is_folded(self):
         import app

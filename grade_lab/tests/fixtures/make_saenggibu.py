@@ -47,6 +47,34 @@ def main_row(sem, area, subj, cr, raw, avg, ach, rank, n, show_sem=True):
             rank, n, ""]
 
 
+# 가상 학생부 글. 칸 너비에 맞춰 낱말 한가운데서도 줄이 바뀐다(나이스처럼).
+T = {
+    (1, "자율", ""): "학급 회장으로 학급 회의를 이끌며 서로 다른 의견을 조율함. 가상 번호 900101-1234567은 가려야 함.",
+    (1, "동아리", ""): "과학 동아리에서 부원들과 협력하여 현수교 모형을 제작하고 무게를 견디는 정도를 측정함. 측정한 값을 그래프로 정리하고 계산한 값과 비교하여 차이가 나는 까닭을 발표함. 현수교의 줄이 받는 힘을 더 조사함.",
+    (1, "희망분야", ""): "토목공학자",
+    (1, "진로", ""): "토목공학 분야의 직업인 특강을 듣고 필요한 역량을 조사함. 여름 방학에 다리 공사 현장을 찾아가 보기로 함.",
+    (1, "세특", "공통국어1·공통국어2"): "설명하는 글의 짜임을 분석하고 현수교를 소개하는 글을 씀. 친구의 글을 읽고 고칠 점을 차근차근 설명해 줌. 문장을 짧게 쓰려고 꾸준히 노력함.",
+    (1, "세특", "한국사1 (1학기)"): "조선 시대의 길과 다리를 조사하여 지도에 표시함. 참고: 자료의 출처를 밝히는 태도가 돋보임.",
+    (2, "세특", "물리학"): "현수교 모형에 걸리는 힘을 센서로 측정하고 계산값과 비교함. 줄의 각도에 따라 힘이 달라지는 원리를 식으로 유도하여 발표함.",
+    (1, "행특", ""): "맡은 일을 빠짐없이 해내며 친구를 먼저 배려하는 모습을 자주 보임.",
+}
+
+
+def act_table(rows):
+    out = "<table><tr><td rowspan='2'>학년</td><td colspan='3'>창 의 적 체 험 활 동 상 황</td></tr><tr><td>영역</td><td>시간</td><td>특기사항</td></tr>"
+    for g, area, h, body in rows:
+        if body is None:       # 진로활동: 희망분야 줄이 먼저 나오고 글은 다음 줄
+            out += (f"<tr><td rowspan='2'>{g}</td><td rowspan='2'>{area}</td><td rowspan='2'>{h}</td><td class='l'><table style='margin:0'><tr><td>희망분야</td><td>{T[(1, '희망분야', '')]}</td></tr></table></td></tr>"
+                    f"<tr><td class='l'>{T[(1, '진로', '')]}</td></tr>")
+        else:
+            out += f"<tr><td>{g}</td><td>{area}</td><td>{h}</td><td class='l'>{body}</td></tr>"
+    return out + "</table>"
+
+
+def sek(body):
+    return f"<table><tr><td>세 부 능 력 및 특 기 사 항</td></tr><tr><td class='l'>{body}</td></tr></table>"
+
+
 def footer(page, total, c, n, name):
     return ("<table class='foot'><tr>" + "".join(f"<td>{E(str(x))}</td>" for x in
             [SCHOOL, PRINTED, page, "/", total, "반", c, "번호", n, "성명", name]) + "</tr></table>")
@@ -96,26 +124,32 @@ def student_a():
           + "<tr><td>1</td><td></td><td>5</td><td>11</td><td>박담임</td></tr><tr><td>2</td><td></td><td>3</td><td>7</td><td>이담임</td></tr></table>"
           + "<h2>2. 출결상황</h2>" + table([[1, 190, 0, 0]], head=["학년", "수업일수", "결석", "지각"]))
     p2 = ("<h2>6. 창의적 체험활동상황</h2>"
-          + table([[1, "자율·자치활동", 30, "가상 활동 기록 문장입니다. 이 글은 읽지 않아야 합니다."]], head=["학년", "영역", "시간", "특기사항"])
+          + act_table([(1, "자율·자치활동", 30, T[(1, "자율", "")]), ("", "동아리활동", 20, T[(1, "동아리", "")][:90])])
+          + act_table([(1, "동아리활동", 20, T[(1, "동아리", "")][90:]), ("", "진로활동", 25, None)])
           + "<h2>7. 교과학습발달상황</h2><h3>[1학년]</h3>"
           + table(main_table_html(g1s1), head=MAIN_HEAD))
     p3 = (table(main_table_html(g1s2) + [["이수학점 합계", "", "", 37, "", "", "", "", "", ""]], head=MAIN_HEAD)
-          + table([["(공통국어1) 가상 세부능력 및 특기사항 문장. 읽지 않아야 함."]], head=["과 목 세부능력 및 특기사항"])
-          + table([[r["semester"], r["area"], r["subject"], r["credits"], r["achievement"], ""] for r in g1pe]
-                  + [["이수학점 합계", "", "", 5, "", ""]], head=PE_HEAD, title="<체육·예술 / 과학탐구실험>", ncol=6)
+          + sek("공통국어1·공통국어2: " + T[(1, "세특", "공통국어1·공통국어2")] + "<br>(1학기)한국사1: " + T[(1, "세특", "한국사1 (1학기)")])
+          + table([[r["semester"], r["area"], r["subject"], r["credits"], r["achievement"], ""] for r in g1pe[:2]], head=PE_HEAD, title="<체육·예술 / 과학탐구실험>", ncol=6))
+    p4 = (table([[r["semester"], r["area"], r["subject"], r["credits"], r["achievement"], ""] for r in g1pe[2:]]
+                + [["이수학점 합계", "", "", 5, "", ""]], head=PE_HEAD)      # 제목 없이 머리줄만 되풀이하며 다음 쪽으로 이어진 표
           + table([[2, "교양", "진로와 직업", 2, "P", ""], ["이수학점 합계", "", "", 2, "", ""]], head=LIB_HEAD,
-                  title="<교양교과>", ncol=6))
-    p4 = ("<h3>[2학년]</h3>" + table(main_table_html(g2s1[:3]), head=MAIN_HEAD))
+                  title="<교양교과>", ncol=6)
+          + "<h3>[2학년]</h3>" + table(main_table_html(g2s1[:3]), head=MAIN_HEAD))
     cont = main_table_html(g2s1[3:])
     cont[0][0] = ""                      # 다음 쪽으로 이어진 표: 머리줄 없이, 학기 칸도 비어 있다
     p5 = (table(cont + [["이수학점 합계", "", "", 18, "", "", "", "", "", ""]])
           + table([[1, "체육", "운동과 건강", 2, "A", ""], ["이수학점 합계", "", "", 2, "", ""]], head=PE_HEAD,
                   title="<체육·예술 / 과학탐구실험>", ncol=6)
-          + "<h2>8. 독서활동상황</h2>" + table([[1, "공통", "가상 도서 (가상 저자)"]], head=["학년", "과목", "독서 활동"]))
+          + sek("물리학: " + T[(2, "세특", "물리학")])
+          + "<h2>8. 독서활동상황</h2>" + table([[1, "공통", "가상 도서 (가상 저자)"]], head=["학년", "과목", "독서 활동"])
+          + "<h2>9. 행동특성 및 종합의견</h2>"
+          + f"<table><tr><th>학년</th><th>행 동 특 성 및 종 합 의 견</th></tr><tr><td>1</td><td class='l'>{T[(1, '행특', '')]}</td></tr></table>")
     pages = [p1, p2, p3, p4, p5]
     truth = {"name": who[3], "class": who[1], "number": who[2], "school_year": 2026, "cur_grade": 2,
              "history": [{"grade": 1, "class": 5, "number": 11}, {"grade": 2, "class": 3, "number": 7}],
-             "rows": g1s1 + g1s2 + g1pe + g1lib + g2s1 + g2pe}
+             "rows": g1s1 + g1s2 + g1pe + g1lib + g2s1 + g2pe,
+             "texts": [[g, a, s, b.replace("900101-1234567", "******-*******")] for (g, a, s), b in T.items()]}
     return pages, who, truth
 
 

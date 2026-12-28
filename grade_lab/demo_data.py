@@ -213,6 +213,7 @@ def build(db_path=DEMO_DB) -> Path:
             assert not rep["held"], rep["held"]
             t += 1
     add_naesin(con, people, seats, rng)
+    add_texts(con)
     add_surveys(con)
     add_courses(con)
     add_applied(con)
@@ -233,6 +234,57 @@ NAESIN_SUBJECTS = {
     (2026, 2): [("독서와 작문", 4, "국어"), ("미적분Ⅰ", 4, "수학"), ("영어Ⅱ", 4, "영어"), ("세계시민과 지리", 3, "사회탐구"),
                 ("생명과학", 3, "과학탐구"), ("지구과학", 3, "과학탐구")],
 }
+
+
+# 가상 학생부 글의 관심 주제: (낱말, 1학년 과목, 1학년 활동, 2학년 과목, 2학년 활동, 희망분야)
+THEMES = [
+    ("미세플라스틱", "통합과학1", "미세플라스틱이 하천에 쌓이는 까닭을 조사하고 자료를 표로 정리함", "화학", "미세플라스틱을 거르는 방법을 견주는 실험을 설계하고 결과를 그래프로 나타냄", "환경공학 연구원"),
+    ("열섬현상", "통합사회1", "우리 동네의 열섬현상을 지도에 표시하고 원인을 분석함", "세계시민과 지리", "열섬현상을 줄인 도시의 사례를 비교하여 보고서로 발표함", "도시계획가"),
+    ("표본추출", "공통수학2", "설문에서 표본추출이 결과를 바꾸는 까닭을 실험으로 확인함", "사회와 문화", "표본추출 방식이 다른 두 설문을 비교 분석하여 한계를 밝힘", "데이터 분석가"),
+    ("면역반응", "통합과학2", "면역반응의 단계를 모형으로 만들어 친구들에게 설명함", "생명과학", "면역반응이 지나칠 때 생기는 질환을 조사하고 원리를 발표함", "간호사"),
+    ("가짜뉴스", "공통국어1", "가짜뉴스의 표현 방식을 분류하고 판별 기준을 제안함", "독서와 작문", "가짜뉴스 확산을 다룬 칼럼 두 편을 비교하고 자신의 주장을 논술로 씀", "방송 기자"),
+    ("언어습득", "공통영어2", "언어습득 이론을 다룬 영어 글을 읽고 내용을 요약하여 발표함", "영어Ⅰ", "언어습득 과정에서 나타나는 오류를 조사하여 영어 보고서로 작성함", "초등 교사"),
+    ("현수교", "통합과학1", "현수교가 무게를 견디는 원리를 조사하고 모형을 제작함", "물리학", "현수교 모형에 걸리는 힘을 측정하고 계산값과 비교함", "건축가"),
+    ("추천알고리즘", "공통수학1", "추천알고리즘에 쓰이는 행렬을 조사하여 간단한 표로 구현함", "대수", "추천알고리즘의 유사도를 지수와 로그로 나타내고 결과를 분석함", "소프트웨어 개발자"),
+    ("인구이동", "한국사1", "일제 강점기의 인구이동을 자료로 확인하고 까닭을 정리함", "세계사", "산업화 시기의 인구이동을 두 나라로 나누어 비교하고 발표함", ""),
+    ("경매이론", "통합사회2", "경매이론을 교실 실험으로 확인하고 결과를 발표함", "미적분Ⅰ", "경매이론에 나오는 최적 입찰을 함수로 나타내어 증명함", "경제 연구원"),
+]
+
+
+def add_texts(con):
+    """가상 학생부 글(세특·창체·행특). 실제 학생부의 문장은 쓰지 않았다. 네 명은 아직 올리지 않은 학생으로 둔다."""
+    rng = random.Random(SEED + 5)
+    cur = con.execute("INSERT INTO imports (exam_id, file_name, file_hash, imported_at) VALUES ('학생부','demo-saenggibu.pdf','demo-saenggibu','2026-12-10 09:00:00')")
+    plain = ["수업에 성실하게 참여하며 모르는 부분은 끝까지 질문하여 해결함.", "모둠 활동에서 친구의 의견을 경청하고 역할을 나누어 맡음.",
+             "배운 내용을 스스로 정리하고 다음 시간에 다시 확인하는 태도가 돋보임.", "틀린 문제의 원인을 찾아 풀이를 고쳐 씀.",
+             "어려워하는 친구에게 자신의 풀이를 차근차근 설명해 줌.", "발표 자료를 꼼꼼하게 준비하여 내용을 알기 쉽게 전달함."]
+    for i, (uid,) in enumerate(con.execute("SELECT uid FROM enrollments WHERE school_year=2026 AND grade=2 ORDER BY class, number").fetchall()):
+        if i % 10 == 9:
+            continue
+        w, s1, a1, s2, a2, job = THEMES[(i * 7 + i // 10) % len(THEMES)]
+        taken = {g: [r[0] for r in con.execute("SELECT DISTINCT s.subject FROM naesin_scores s JOIN naesin_exams e USING(nexam_id) WHERE s.uid=? AND e.grade=? ORDER BY e.semester, s.rowid", (uid, g))]
+                 for g in (1, 2)}
+        out = []
+        for g, subj, act in ((1, s1, a1), (2, s2, a2)):
+            if subj not in taken[g]:
+                subj = taken[g][0]
+            for k, x in enumerate(taken[g]):
+                if g == 2 and (i + k) % 11 == 3:
+                    continue                                       # 아직 적지 않은 과목
+                body = rng.sample(plain, 2)
+                if x == subj:
+                    body.insert(1, act + ".")
+                    body.append("이를 계기로 관련 도서를 찾아 읽고 다음 단계의 탐구로 확장함." if i % 3 else f"다음에는 {w}의 다른 사례도 탐구해 보고자 함.")
+                out.append((g, "세특", x, " ".join(body)))
+            out.append((g, "자율", "", ("학급 회장으로 학급 회의를 이끌며 의견을 조율함. " if i % 8 == g else "") + "학급 규칙을 정하는 회의에 참여하여 의견을 나눔. " + rng.choice(plain)))
+            out.append((g, "동아리", "", f"동아리에서 부원들과 협력하여 {w}{'을' if (ord(w[-1]) - 44032) % 28 else '를'} 주제로 자료를 모으고 발표함. " + rng.choice(plain)))
+            out.append((g, "진로", "", (f"{job} 직업인 특강을 듣고 필요한 역량을 조사함. " if job else "여러 직업을 조사하며 관심 분야를 넓힘. ")
+                        + (f"진로 심화 활동으로 {w} 관련 현장을 찾아가 보기로 함." if i % 5 == g else "소감문을 쓰고 진로 계획을 정리함.")))
+            if job:
+                out.append((g, "희망분야", "", job))
+        out.append((1, "행특", "", "밝고 차분한 성격으로 맡은 일을 빠짐없이 해냄. 친구를 먼저 배려하고 도움을 주는 모습을 자주 보임."))
+        con.executemany("INSERT INTO saenggibu_text VALUES (?,?,?,?,?,'2026-12',?)", [(uid, g, a, x, b, cur.lastrowid) for g, a, x, b in out])
+    con.commit()
 
 
 def add_naesin(con, people, seats, rng):

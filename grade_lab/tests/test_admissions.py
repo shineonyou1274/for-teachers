@@ -123,7 +123,7 @@ class Convert(unittest.TestCase):
         self.assertEqual(h.count("<tbody"), h.count("</tbody>"))
 
     def test_table_folds_by_university(self):
-        """대학마다 한 줄. 관심 대학과 최저를 맞춘 대학만 펼쳐 두고, 접힌 줄에는 가장 가까운 기준을 보인다."""
+        """대학마다 한 줄. 최저를 맞춘 대학만 펼쳐 두고, 접힌 줄에는 가장 가까운 기준을 보인다."""
         import visuals
         ln = lambda label, short=None, ok=False: {"label": label, "text": "글", "hist": [], "count": "0/1", "ok": ok, "short": short, "state": "맞춤" if ok else f"{short}등급 모자람"}  # noqa: E731
         row = lambda u, *ls: {"univ": u, "type": "교과", "name": "추천형", "lines": list(ls), "first": True, "score": "—", "near_n": 0, "near_ok": 0}  # noqa: E731
@@ -134,7 +134,7 @@ class Convert(unittest.TestCase):
         self.assertIn("2등급 모자람", part["가대"].split("</tbody>")[0])
         self.assertNotIn("5등급 모자람", part["가대"].split("</tbody>")[0])
         self.assertIn("5등급 모자람", part["가대"])                    # 접혀 있어도 자료는 모두 있다
-        for u in ("나대", "다대"):
+        for u in ("나대",):
             self.assertIn("<tbody class='umore'>", part[u])
         self.assertNotIn("umore", part["라대"])
         self.assertLess(h.index("다대"), h.index("가대"))

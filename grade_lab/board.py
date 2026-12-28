@@ -122,13 +122,46 @@ def render(d, y, g, c, f="all", sort="") -> str:
     return (f"<h1>{g}학년 {c}반 상담 진행판</h1><p class='sub'>{y}학년도(3월~이듬해 2월)의 상담 기록을 모았습니다. 상담 내용은 싣지 않습니다. "
             "지금 담임·학년부장·관리자만 봅니다.</p>"
             f"<div class='apk bdk'>{tiles}</div>"
-            f"<div class='bdbarrow noprint'><div>{chips}</div><div>{order}<a class='bdchip' href='/brief/all?{q}'>반 전체 인쇄</a></div></div>"
+            f"<div class='bdbarrow noprint'><div>{chips}</div><div>{order}</div></div>"
             "<div class='aplg'><span><i class='bdsq s'></i>학생 상담</span><span><i class='bdsq p'></i>학부모 포함</span>"
             "<span><i class='bdsq now'></i>이번 달</span><span class='bdtick'><i class='on'>조</i>학생 조사</span><span class='bdtick'><i class='on'>대</i>관심 대학</span><span class='bdtick'><i class='on'>의</i>담임 의견</span></div>"
             f"<div class='card bd' style='padding:0;overflow-x:auto'><table><thead><tr><th>번호</th><th>이름</th><th>상담</th><th>학부모</th>"
             f"<th><span class='bdstrip hd'>{head}</span></th><th>마지막 상담</th><th>다음 확인일</th><th>챙길 것</th></tr></thead><tbody>{trs}</tbody></table></div>"
             f"<p class='sub' style='margin-top:10px'>이름을 누르면 학생 카드의 '의견 · 상담' 탭으로 갑니다. 상담은 거기서 적습니다. "
             f"학생 조사 {d['survey']}/{n}명 · {d['sem']}학기 담임 의견 {d['opinion']}/{n}명.</p>")
+
+
+TODAY = 6          # 첫 화면에 보이는 학생 수
+
+
+def today_items(bd) -> list:
+    """오늘 챙길 학생: 확인일이 지났거나 3일 안인 학생, 아직 못 만난 학생, 오래 못 만난 학생 차례. [(차례, 딱지, 글, 줄)]"""
+    out = []
+    for r in bd["rows"]:
+        left = r["left"]
+        if left is not None and left < 0:
+            out.append(((0, left), "late", f"확인일 {-left}일 지남", r))
+        elif left is not None and left <= 3:
+            out.append(((1, left), "warn", "확인일 오늘" if left == 0 else f"확인일 {left}일 뒤", r))
+        elif not r["n"]:
+            out.append(((2, r["m"]["number"]), "todo", "아직 못 만남", r))
+        elif left is None and r["since"] > LONG:
+            out.append(((3, -r["since"]), "line", f"{r['since']}일 전 상담", r))
+    return sorted(out, key=lambda x: x[0])
+
+
+def today_html(boards) -> str:
+    """boards: [((학년도, 학년, 반), build 결과)] 담임 반만. 상담 내용은 싣지 않는다(첫 화면은 다른 사람 눈에 띄기 쉽다)."""
+    if not boards:
+        return ""
+    many = len(boards) > 1
+    xs = sorted(((*it, k) for k, bd in boards for it in today_items(bd)), key=lambda x: x[0])
+    more = " · ".join(f"<a href='/board?y={y}&g={g}&c={c}'>{f'{g}-{c} ' if many else ''}상담 진행판에서 모두 보기</a>" for (y, g, c), _ in boards)
+    lis = "".join(f"<li><a href='/student?uid={E(r['m']['uid'])}#records'><span><b>{E(r['m']['name'])}</b><small>{f'{k[1]}-{k[2]} ' if many else ''}{r['m']['number']}번</small></span>"
+                  f"<span class='tag {tone}'>{t}</span></a></li>" for _, tone, t, r, k in xs[:TODAY])
+    body = f"<ul class='tdl'>{lis}</ul>" if lis else "<p style='margin:8px 0 0'>확인일이 다가온 학생도, 오래 못 만난 학생도 없습니다.</p>"
+    rest = f"그 밖에 {len(xs) - TODAY}명 · " if len(xs) > TODAY else ""
+    return (f"<h2>오늘 챙길 학생</h2><div class='card'><span class='sub'>확인일이 지났거나 다가온 학생, 아직 못 만난 학생, {LONG}일 넘게 못 만난 학생 차례입니다. {rest}{more}</span>{body}</div>")
 
 
 CSS = """

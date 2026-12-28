@@ -54,6 +54,8 @@ import univ2028  # noqa: E402
 import alumni  # noqa: E402
 import applied  # noqa: E402
 import board  # noqa: E402
+import classbar  # noqa: E402
+import saengtext  # noqa: E402
 import courses  # noqa: E402
 import design  # noqa: E402
 import overview_html  # noqa: E402
@@ -182,7 +184,10 @@ PHONE_CSS = """
 .facts li.fold{list-style:none;background:none;border:0;padding:2px 0}.facts li.fold summary{cursor:pointer;color:var(--ink-2);font-weight:600;font-size:13.5px}
 .login{max-width:420px;margin:6vh auto 0}.login h1{font-size:34px}.login .card{padding:22px}
 @media (max-width:640px){
-  .top{gap:8px;padding:8px 14px}.me span{display:none}.nav a{padding:5px 7px;font-size:13px}
+  .top{gap:6px 10px;padding:8px 14px;flex-wrap:wrap}.top .brand{font-size:17px}.me span{display:none}.me{gap:10px;white-space:nowrap}.me a,.me .linkbtn{font-size:12.5px}
+  .find{flex:1 1 60px;min-width:0}.find input[type=text]{width:100%;min-width:0;padding:4px 9px}
+  .nav{order:9;width:100%;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}.nav::-webkit-scrollbar{display:none}.nav a{padding:5px 8px;font-size:13px;white-space:nowrap}
+  .backbar{float:right;margin:-3px 0 4px 8px}.backbar a{display:none}.backbar .linkbtn{padding:3px 10px;font-size:12.5px}
   .wrap{padding-top:14px}
   .kpis,.ckpis{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:8px}
   .kpi{padding:10px 12px}.kpi .v{font-size:24px!important}.kpi .t{font-size:11px}.kpi .c{font-size:11px}
@@ -213,7 +218,13 @@ go=true;setTimeout(()=>{go=false;},4000);});
 window.addEventListener('beforeunload',e=>{if(!go&&F.some(dirty)){e.preventDefault();e.returnValue='';}});})();</script>"""
 
 
-def page(title, body, crumb="", user=None):
+# 위쪽 메뉴에서 지금 있는 곳을 표시한다.
+HERE_JS = """<script>(function(){const p=location.pathname,q=location.search;const h=/^\\/(univ|guides)/.test(p)?'/univ':/^\\/admin/.test(p)?'/admin':p==='/upload'?'/upload':
+p==='/applied'&&!/[?&]y=/.test(q)?'/applied':/^\\/(class|classes|stats|board|survey|saeng|applied|print|brief|letter|student|find)(\\/|$)/.test(p)?'/classes':'';
+const a=h&&document.querySelector('.nav a[href="'+h+'"]');if(a)a.setAttribute('aria-current','page');})();</script>"""
+
+
+def page(title, body, crumb="", user=None, bar=""):
     where = ("암호화된 연결(https)로만 열립니다" if CLOUD else
              "학교 안에서만 열립니다" if SHARED else "이 컴퓨터 안에서만 열립니다")
     nav = me = ""
@@ -236,9 +247,10 @@ def page(title, body, crumb="", user=None):
             "document.getElementById('backbar').hidden=false;document.getElementById('goback').addEventListener('click',function(){"
             "if(history.length>1&&document.referrer.indexOf(location.origin)===0)history.back();else location.href='/';});})();</script>")
     return f"""<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>{E(title)}</title><style>{CSS}{overview_html.CSS}{class_view.CSS}{family_letter.CSS}{brief.CSS}{visuals.CSS}{goals.CSS}{picked.CSS}{survey.CSS}{stats.CSS}{courses.CSS}{applied.CSS}{board.CSS}{univdata.CSS}{univlook.CSS}{guides.CSS}{schedule.CSS}{design.CSS}{PHONE_CSS}</style></head><body>
+<title>{E(title)}</title><style>{CSS}{overview_html.CSS}{class_view.CSS}{family_letter.CSS}{brief.CSS}{visuals.CSS}{goals.CSS}{picked.CSS}{survey.CSS}{stats.CSS}{courses.CSS}{applied.CSS}{board.CSS}{univdata.CSS}{univlook.CSS}{guides.CSS}{schedule.CSS}{design.CSS}{classbar.CSS}{saengtext.CSS}{PHONE_CSS}</style></head><body>
 <div class="top"><a class="brand" href="/">성적 상담실</a>{nav}{me or "<div class='me'><a href='/login'>선생님 로그인</a></div>"}</div>
-<div class="wrap">{back}{('<div class="crumb">' + crumb + '</div>') if crumb else ''}{body}{KEEP_JS if ' data-keep=' in body else ''}
+{HERE_JS if nav else ""}
+<div class="wrap">{back}{('<div class="crumb">' + crumb + '</div>') if crumb else ''}{bar}{body}{KEEP_JS if ' data-keep=' in body else ''}
 <footer class="foot-note noprint">🔒 {where} · 누가 어느 학생 카드를 열었는지 기록됩니다</footer></div></body></html>"""
 
 
@@ -673,7 +685,7 @@ def view_home(con, user):
     this_year = max(r[0] for r in rows)
     mine_rows = [r for r in rows if is_mine(r[0], r[1], r[2]) and r[0] == this_year]
     if mine_rows:
-        cards = ""
+        cards, todo_, hr = "", [], {(a["year"], a["grade"], a["class"]) for a in user["assignments"] if a["kind"] == "담임"}
         for y, g, c, n in mine_rows[:8]:
             members = insights.class_members(con, y, g, c)
             exs = [e for e in insights.exams(con) if e["year"] == y and e["grade"] == g]
@@ -681,15 +693,17 @@ def view_home(con, user):
             rows_ = [("최근 모의고사", exs[-1]["label"] if exs else "아직 없음", "")]
             if seen:
                 bd = board.build(con, seen, y)
+                if (y, g, c) in hr:
+                    todo_.append(((y, g, c), bd))
                 rows_.append(("상담", f"{bd['met']}/{bd['n']}명 만남" + (f" · 확인일 지남 {bd['due']}명" if bd["due"] else ""), "warn" if bd["due"] else ""))
                 rows_.append(("학생 조사", f"{bd['survey']}명 저장 · {bd['n'] - bd['survey']}명 남음" if bd["survey"] < bd["n"] else f"{bd['n']}명 모두 저장", ""))
             q = f"y={y}&g={g}&c={c}"
             cards += (f"<div class='card'><h3>{g}학년 {c}반<small>{n}명</small></h3><dl>"
                       + "".join(f"<dt>{E(k)}</dt><dd class='{cl}'>{E(v)}</dd>" for k, v, cl in rows_)
-                      + f"</dl><div class='go'><a class='btn pri' href='/class?{q}'>반 성적 지도</a><a class='btn' href='/stats?{q}'>반 통계</a>"
+                      + f"</dl><div class='go'><a class='btn pri' href='/class?{q}'>성적 지도</a><a class='btn' href='/stats?{q}'>통계</a>"
                       + (f"<a class='btn' href='/board?{q}'>상담 진행판</a><a class='btn' href='/survey?{q}'>학생 조사</a>" if seen else "")
-                      + (f"<a class='btn' href='/applied?{q}'>지원 · 결과</a>" if seen and g == 3 else "") + "</div></div>")
-        body += f"<h2>내가 맡은 반</h2><div class='my'>{cards}</div>"
+                      + (f"<a class='btn' href='/applied?{q}'>지원 · 결과</a>" if seen and g == 3 else "") + f"<a class='btn' href='/print?{q}'>인쇄</a></div></div>")
+        body += board.today_html(todo_) + f"<h2>내가 맡은 반</h2><div class='my'>{cards}</div>"
     body += schedule.home_html(schedule.load(con), date.today(), lambda y: {a["grade"] for a in user["assignments"] if a["year"] == y})
     if user["is_admin"]:
         who = "관리자는 전교생을 봅니다"
@@ -715,12 +729,10 @@ def view_class(con, y, g, c, user, sort=None):
         prev = [e for e in insights.exams(con) if e["year"] == y - 1 and e["grade"] == g - 1]
         if prev:
             last_label = f"{prev[-1]['label']} (작년 {g - 1}학년 · 올해 첫 시험 전)"
-    body = (f"<div class='pn' style='float:right'><a class='btn pri' href='/stats?y={y}&g={g}&c={c}'>반 통계</a><a class='btn' href='/brief/all?y={y}&g={g}&c={c}'>반 전체 인쇄</a>"
-            + (f"<a class='btn' href='/board?y={y}&g={g}&c={c}'>상담 진행판</a><a class='btn' href='/survey?y={y}&g={g}&c={c}'>학생 조사</a><a class='btn' href='/applied?y={y}&g={g}&c={c}'>지원 · 결과</a>" if can_counsel else "") + "</div>"
-            + class_view.render(y, g, c, rows, sort, bool(can_counsel), last_label))
+    body = class_view.render(y, g, c, rows, sort, bool(can_counsel), last_label)
     if can_counsel:
         body += followups_html(con, [r["m"] for r in rows if r["m"]["uid"] in can_counsel])
-    return page(f"{g}학년 {c}반", body, crumb=f"<a href='/classes'>반 고르기</a> › {y}학년도 {g}학년 {c}반", user=user)
+    return page(f"{g}학년 {c}반", body, crumb=f"<a href='/classes'>반 고르기</a> › {y}학년도 {g}학년 {c}반", user=user, bar=classbar.bar(y, g, c, "class", bool(can_counsel)))
 
 
 @one_at_a_time
@@ -728,9 +740,10 @@ def view_stats(con, y, g, c, user):
     if not accounts.can_view_class(user, y, g, c):
         return None
     base = f"y={y}&g={g}&c={c}"
-    d = stats.build(con, y, g, c, survey_members(con, user, y, g, c))
+    ms = survey_members(con, user, y, g, c)
+    d = stats.build(con, y, g, c, ms)
     return page(f"{g}학년 {c}반 통계", stats.render(d, base),
-                crumb=f"<a href='/classes'>반 고르기</a> › <a href='/class?{base}'>{y}학년도 {g}학년 {c}반</a> › 통계", user=user)
+                crumb=f"<a href='/classes'>반 고르기</a> › <a href='/class?{base}'>{y}학년도 {g}학년 {c}반</a> › 통계", user=user, bar=classbar.bar(y, g, c, "stats", bool(ms)))
 
 
 def view_applied(con, user, y=None, g=None, c=None, year=None, result=None):
@@ -747,7 +760,7 @@ def view_applied(con, user, y=None, g=None, c=None, year=None, result=None):
     return page(f"{g}학년 {c}반 지원 · 결과", f"<div class='pn' style='float:right'><a class='btn' href='/applied'>학교 전체 모아 보기</a></div><h1>{g}학년 {c}반 지원 · 결과</h1>"
                 + applied.class_html(ms, applied.of_uids(con, [m["uid"] for m in ms]), y, g, c,
                                      user["csrf"] if any(accounts.can_write_counsels(con, user, m["uid"]) for m in ms) else None, result),
-                crumb=f"<a href='/classes'>반 고르기</a> › <a href='/class?{base}'>{y}학년도 {g}학년 {c}반</a> › 지원 · 결과", user=user)
+                crumb=f"<a href='/classes'>반 고르기</a> › <a href='/class?{base}'>{y}학년도 {g}학년 {c}반</a> › 지원 · 결과", user=user, bar=classbar.bar(y, g, c, "applied", True))
 
 
 def view_board(con, user, y, g, c, f="all", sort=""):
@@ -756,7 +769,17 @@ def view_board(con, user, y, g, c, f="all", sort=""):
         return None
     base = f"y={y}&g={g}&c={c}"
     return page(f"{g}학년 {c}반 상담 진행판", board.render(board.build(con, ms, y), y, g, c, f, sort if sort == "old" else ""),
-                crumb=f"<a href='/classes'>반 고르기</a> › <a href='/class?{base}'>{y}학년도 {g}학년 {c}반</a> › 상담 진행판", user=user)
+                crumb=f"<a href='/classes'>반 고르기</a> › <a href='/class?{base}'>{y}학년도 {g}학년 {c}반</a> › 상담 진행판", user=user, bar=classbar.bar(y, g, c, "board", True))
+
+
+@one_at_a_time
+def view_saeng(con, user, y, g, c, msg=None):
+    ms = survey_members(con, user, y, g, c)
+    if not ms:
+        return None
+    base = f"y={y}&g={g}&c={c}"
+    return page(f"{g}학년 {c}반 학생부", saengtext.class_html(saengtext.class_rows(con, ms), y, g, c, uploads.can_upload(user)),
+                crumb=f"<a href='/classes'>반 고르기</a> › <a href='/class?{base}'>{y}학년도 {g}학년 {c}반</a> › 학생부", user=user, bar=classbar.bar(y, g, c, "saeng", True))
 
 
 def survey_members(con, user, y, g, c):
@@ -769,12 +792,12 @@ def survey_members(con, user, y, g, c):
 def view_survey(con, y, g, c, user, members, result=None, form_only=None):
     crumb = f"<a href='/classes'>반 고르기</a> › <a href='/class?y={y}&g={g}&c={c}'>{g}학년 {c}반</a> › "
     if form_only is not None:
-        return page("학생 조사 양식", survey.print_html(y, g, c, members, form_only), crumb + f"<a href='/survey?y={y}&g={g}&c={c}'>학생 조사</a> › 양식", user=user)
+        return page("학생 조사 양식", survey.print_html(y, g, c, members, form_only), crumb + f"<a href='/survey?y={y}&g={g}&c={c}'>학생 조사</a> › 양식", user=user, bar=classbar.bar(y, g, c, "print", True))
     can = any(accounts.can_write_counsels(con, user, m["uid"]) for m in members)
-    return page(f"{g}학년 {c}반 학생 조사", survey.class_html(con, y, g, c, members, user["csrf"] if can else None, result), crumb + "학생 조사", user=user)
+    return page(f"{g}학년 {c}반 학생 조사", survey.class_html(con, y, g, c, members, user["csrf"] if can else None, result), crumb + "학생 조사", user=user, bar=classbar.bar(y, g, c, "survey", True))
 
 
-def tabs_html(tabs, open_="prep"):
+def tabs_html(tabs, open_="prep", note=""):
     """아래쪽 자세한 자료를 탭으로 묶는다(끝없이 내려가지 않게). 주소 끝 #이름 으로 탭을 바로 열 수 있다."""
     bar = "".join(f"<button type='button' role='tab' data-tab='{k}' aria-selected='{str(k == open_).lower()}'>{E(t)}</button>"
                   for k, t, _ in tabs)
@@ -782,16 +805,18 @@ def tabs_html(tabs, open_="prep"):
                     for k, _, body in tabs)
     script = """<script>(function(){const bs=[...document.querySelectorAll('.tabbar button')];
 function go(k,scroll){if(!document.getElementById(k))return;bs.forEach(b=>b.setAttribute('aria-selected',b.dataset.tab===k));
-document.querySelectorAll('.tabpane').forEach(p=>p.hidden=p.id!==k);hero(k);
+document.querySelectorAll('.tabpane').forEach(p=>p.hidden=p.id!==k);hero(k);near(k);
 const on=bs.find(b=>b.dataset.tab===k);if(on&&on.scrollIntoView&&on.parentNode.scrollWidth>on.parentNode.clientWidth)on.parentNode.scrollLeft=on.offsetLeft-40;
 if(scroll)document.querySelector('.tabbar').scrollIntoView({block:'start'});}
+// 앞뒤 번호로 넘어가도 보던 탭이 그대로 열린다
+function near(k){document.querySelectorAll('a[data-nb]').forEach(a=>{a.href=a.href.split('#')[0]+(k==='sum'?'':'#'+k);});}
 const H=document.getElementById('hero'),M=document.getElementById('mini');let keep=false;
 function hero(k){if(!H||!M)return;const small=k!=='sum'&&!keep;H.hidden=small;M.hidden=!small;}
 if(M)M.querySelector('button').addEventListener('click',()=>{keep=true;H.hidden=false;M.hidden=true;});
 window.addEventListener('hashchange',()=>go(location.hash.slice(1),false));
-bs.forEach(b=>b.addEventListener('click',()=>{go(b.dataset.tab,false);history.replaceState(null,'','#'+b.dataset.tab);}));
-if(location.hash)go(location.hash.slice(1),true);else{const o=bs.find(b=>b.getAttribute('aria-selected')==='true');if(o)hero(o.dataset.tab);}})();</script>"""
-    return (f"<div class='tabbar' role='tablist' aria-label='자세한 자료'>{bar}</div>{panes}{script}")
+bs.forEach(b=>b.addEventListener('click',()=>{const n=document.querySelector('.goon');if(n)n.hidden=true;go(b.dataset.tab,false);history.replaceState(null,'','#'+b.dataset.tab);}));
+if(location.hash)go(location.hash.slice(1),true);else{const o=bs.find(b=>b.getAttribute('aria-selected')==='true');if(o){hero(o.dataset.tab);near(o.dataset.tab);}}})();</script>"""
+    return (f"<div class='tabbar' role='tablist' aria-label='자세한 자료'>{bar}</div>{note}{panes}{script}")
 
 
 def neighbors(con, uid, cur):
@@ -871,7 +896,31 @@ def view_brief_all(con, user, y, g, c):
     see = any(accounts.can_see_counsels(con, user, m["uid"]) for m in ms)
     base = f"y={y}&g={g}&c={c}"
     return page(f"{g}학년 {c}반 상담 한 장 모음", brief.render_all(f"{g}학년 {c}반 상담 한 장 모음", papers, see),
-                crumb=f"<a href='/classes'>반 고르기</a> › <a href='/class?{base}'>{y}학년도 {g}학년 {c}반</a> › 반 전체 인쇄", user=user), [m["uid"] for m in ms]
+                crumb=f"<a href='/classes'>반 고르기</a> › <a href='/class?{base}'>{y}학년도 {g}학년 {c}반</a> › <a href='/print?{base}'>인쇄</a> › 상담 한 장", user=user, bar=classbar.bar(y, g, c, "print", see)), [m["uid"] for m in ms]
+
+
+@one_at_a_time
+def view_letter_all(con, user, y, g, c):
+    """반 전체 가정 통신문. 볼 수 있는 학생의 통신문을 번호순으로 잇는다."""
+    if not accounts.can_view_class(user, y, g, c):
+        return None, []
+    ms = [m for m in insights.class_members(con, y, g, c) if accounts.can_view_student(con, user, m["uid"])]
+    if not ms:
+        return None, []
+    title, base = f"{g}학년 {c}반 가정 통신문 모음", f"y={y}&g={g}&c={c}"
+    papers = [letter_paper(con, m["uid"], user, insights.profile(con, m["uid"]), bare=True) for m in ms]
+    return page(title, family_letter.render_all(title, papers),
+                crumb=f"<a href='/classes'>반 고르기</a> › <a href='/class?{base}'>{y}학년도 {g}학년 {c}반</a> › <a href='/print?{base}'>인쇄</a> › 가정 통신문",
+                user=user, bar=classbar.bar(y, g, c, "print", bool(survey_members(con, user, y, g, c)))), [m["uid"] for m in ms]
+
+
+def view_print(con, user, y, g, c):
+    if not accounts.can_view_class(user, y, g, c):
+        return None
+    n = sum(1 for m in insights.class_members(con, y, g, c) if accounts.can_view_student(con, user, m["uid"]))
+    see = bool(survey_members(con, user, y, g, c))
+    return page(f"{g}학년 {c}반 인쇄", classbar.print_html(y, g, c, n, see),
+                crumb=f"<a href='/classes'>반 고르기</a> › <a href='/class?y={y}&g={g}&c={c}'>{y}학년도 {g}학년 {c}반</a> › 인쇄", user=user, bar=classbar.bar(y, g, c, "print", see))
 
 
 @one_at_a_time
@@ -930,8 +979,8 @@ def view_student(con, uid, user, msg=None, term=None, edit_id=None, draft=None, 
     ov = overview.build(con, uid, ex)
     cur = pf["enrollments"][-1]
     pv, nx = neighbors(con, uid, cur)
-    pn = (f"<a class='btn' href='/student?uid={quote(pv['uid'])}' title='{E(pv['name'])}'>← {pv['number']}번</a>" if pv else "") + (
-        f"<a class='btn' href='/student?uid={quote(nx['uid'])}' title='{E(nx['name'])}'>{nx['number']}번 →</a>" if nx else "")
+    pn = (f"<a class='btn' data-nb href='/student?uid={quote(pv['uid'])}' title='{E(pv['name'])}'>← {pv['number']}번</a>" if pv else "") + (
+        f"<a class='btn' data-nb href='/student?uid={quote(nx['uid'])}' title='{E(nx['name'])}'>{nx['number']}번 →</a>" if nx else "")
     adm, pr, kyo, al, urows = adm_parts(con, uid, ov)
     tg = records.targets(con, uid) or {"univs": [], "memo": ""}
     form = ({"tok": f"<input type='hidden' name='token' value='{E(user['csrf'])}'><input type='hidden' name='uid' value='{E(uid)}'>", "memo": tg["memo"]}
@@ -940,14 +989,21 @@ def view_student(con, uid, user, msg=None, term=None, edit_id=None, draft=None, 
     can_write = accounts.can_write_counsels(con, user, uid)
     gcards = goals.html_(goals.build(goals.load(con, uid), adm, urows, ov["mocks"]), uid, user["csrf"] if can_write else None, saved)
     pcard = picked_part(con, uid, user, adm, ov) + picked.SCRIPT
-    surv, sv_ans, ap_tab = [], None, []
+    surv, sv_ans, ap_tab, sg_tab = [], None, [], []
     if accounts.can_see_counsels(con, user, uid):
         sv_ans = next((v["a"] for v in survey.load(con, uid).values()), None)
+        sg_tab = [("saeng", "학생부", ("<div class='notice'>학생부 글을 지웠습니다.</div>" if saved == "sg0" else "")
+                   + saengtext.tab_html(saengtext.build(con, uid), uid, user["csrf"] if can_write or user["is_admin"] else None))]
         ap_msg = {"a1": "지원을 더했습니다.", "a2": "결과를 저장했습니다.", "a0": "바뀐 내용이 없어 저장하지 않았습니다.", "a3": "지원을 지웠습니다. 아래 '지운 지원'에서 되살릴 수 있습니다.", "a4": "지원을 되살렸습니다."}.get(saved)
         ap_tab = [("applied", "지원 · 결과", applied.tab_html(con, uid, applied.entry_year(cur["year"], cur["grade"]), user["csrf"] if can_write else None, ap_msg, [n for n, _, _ in univdata.univs()] + ["육군사관학교", "해군사관학교", "공군사관학교"]))]
         surv = [("survey", "학생 조사", survey.tab_html(survey.load(con, uid), uid, cur, ov["mocks"], user["csrf"] if can_write else None,
                                                     {"s1": "학생 조사를 저장했습니다.", "s0": "바뀐 내용이 없어 저장하지 않았습니다."}.get(saved)))]
     course = courses.html_(courses.build(con, naesin_view.student_naesin(con, uid), cur["grade"], goals.load(con, uid), sv_ans, rq, rs), uid, uploads.can_upload(user))
+    # 저장한 바로 뒤에는 이어서 갈 곳을 보여 준다(같은 탭으로 다음 학생)
+    goon = ""
+    if saved in ("s1", "a1", "a2") or (msg or "").endswith("저장했습니다."):
+        goon = ("<div class='goon noprint'><b>✓ 저장했습니다</b>" + (f"<a class='btn sm' data-nb href='/student?uid={quote(nx['uid'])}'>다음 학생 · {nx['number']}번 {E(nx['name'])} →</a>" if nx else "<span>이 반의 마지막 번호입니다.</span>")
+                + (f"<a class='btn sm' href='/board?y={cur['year']}&g={cur['grade']}&c={cur['class']}'>상담 진행판</a>" if surv and accounts.can_view_class(user, cur["year"], cur["grade"], cur["class"]) else "") + "</div>")
     hist = " → ".join(f"{e['year']} {e['hakbun']}" for e in pf["enrollments"])
     body = (f"<div style='display:flex;justify-content:space-between;align-items:flex-end;gap:12px;flex-wrap:wrap'><h1>{E(pf['name'])}</h1>"
             f"<div class='pn'>{pn}<a class='btn pri' href='/brief?uid={quote(uid)}'>상담 한 장</a><a class='btn' href='/letter?uid={quote(uid)}'>가정 통신문</a></div></div><p class='sub' style='margin-top:8px'>{cur['year']}학년도 {cur['grade']}학년 {cur['class']}반 {cur['number']}번 · "
@@ -964,6 +1020,7 @@ def view_student(con, uid, user, msg=None, term=None, edit_id=None, draft=None, 
                 ("adm", "진학 참고", {"1": "<div class='notice'>희망 학과·메모와 관심 대학을 저장했습니다.</div>", "0": "<div class='notice'>바뀐 내용이 없어 저장하지 않았습니다.</div>"}.get(saved, "")
                  + pcard + gcards + overview_html.admissions_html(adm, pr, kyo, al, utable, (tg["univs"] or [None])[0])),
                 ("course", "교과 이수", course),
+            ] + sg_tab + [
                 ("diag", "과목별 진단",
                  "<p class='sub'><b>난이도별 정답률</b>: 통지표의 문항 정답률 구간(A 쉬움 … E 어려움)별로, 이 학생(●)과 <b>같은 점수대 학생들</b>(회색 눈금)을 비교합니다. "
                  "쉬운 문항을 더 놓치면 실수 가능성, 어려운 문항에서 더 막히면 심화·응용 가능성입니다. "
@@ -977,7 +1034,7 @@ def view_student(con, uid, user, msg=None, term=None, edit_id=None, draft=None, 
                 ("naesin", "내신 상세", naesin_html(con, uid, ex)),
             ] + surv + ap_tab + [
                 ("records", "의견 · 상담", records_html(con, user, pf, fs, term, msg, edit_id, draft, as_role)),
-            ], open_="records" if (msg or edit_id or draft or term or as_role) else "sum"))
+            ], open_="records" if (msg or edit_id or draft or term or as_role) else "sum", note=goon))
     if user["is_admin"]:
         body += f"<p class='sub' style='margin-top:24px'><a href='/admin/audit?uid={quote(uid)}'>이 학생 카드를 누가 열었는지 보기</a></p>"
     cls_link = (f"<a href='/class?y={cur['year']}&g={cur['grade']}&c={cur['class']}'>{cur['grade']}학년 {cur['class']}반</a>"
@@ -1271,15 +1328,19 @@ def post_admin(con, user, path, form, sessions):
 
 # ---------- 가정 통신문 ----------
 
+def letter_paper(con, uid, user, pf, bare=False):
+    ex = insights.student_exams(con, uid)
+    dg = diagnosis.diagnose(con, uid, ex)
+    fs = insights.facts(ex, dg["facts"], dg["easy_loss_areas"])
+    return family_letter.render(con, pf, overview.build(con, uid, ex), fs, dg, user, bare)
+
+
 @one_at_a_time
 def view_letter(con, uid, user):
     pf = insights.profile(con, uid)
     if not pf or not accounts.can_view_student(con, user, uid):
         return None
-    ex = insights.student_exams(con, uid)
-    dg = diagnosis.diagnose(con, uid, ex)
-    fs = insights.facts(ex, dg["facts"], dg["easy_loss_areas"])
-    body = family_letter.render(con, pf, overview.build(con, uid, ex), fs, dg, user)
+    body = letter_paper(con, uid, user, pf)
     return page(f"가정 통신문 · {pf['name']}", body,
                 crumb=f"<a href='/classes'>반 고르기</a> › <a href='/student?uid={quote(uid)}'>{E(pf['name'])}</a> › 가정 통신문", user=user)
 
@@ -1323,6 +1384,29 @@ def upload_slots(con):
             f"<div class='tablewrap'><table><tr><th class='l'>자료</th><th class='l'>받는 방법</th><th class='l'>지금</th></tr>{rows}</table></div>")
 
 
+def after_upload(results, user) -> str:
+    """올린 자료가 어디에 나오는지 바로 가는 길. 저장된 것이 하나도 없으면 내지 않는다."""
+    kinds = {r.get("go", "grade") for r in results if r["ok"]}
+    links = []
+    if "grade" in kinds:
+        jobs = [a for a in user.get("assignments", []) if a["class"]]
+        now_ = max((a["year"] for a in jobs), default=None)
+        for a in [a for a in jobs if a["year"] == now_ and a["kind"] == "담임"][:2]:
+            q = f"y={a['year']}&g={a['grade']}&c={a['class']}"
+            links += [(f"/class?{q}", f"{a['grade']}학년 {a['class']}반 성적 지도"), (f"/stats?{q}", f"{a['grade']}학년 {a['class']}반 통계")]
+        links = links or [("/classes", "반 고르기")]
+    if "saeng" in kinds:
+        jobs = [a for a in user.get("assignments", []) if a["class"] and a["kind"] == "담임"]
+        now_ = max((a["year"] for a in jobs), default=None)
+        links += [(f"/saeng?y={a['year']}&g={a['grade']}&c={a['class']}", f"{a['grade']}학년 {a['class']}반 학생부") for a in jobs if a["year"] == now_][:2] or [("/classes", "반 고르기")]
+    if "roster" in kinds:
+        links.append(("/admin/roster", "명부 확인"))
+    links += [(h, t) for k, h, t in (("guide", "/guides", "모집요강 찾기"), ("univ", "/univ", "대학 자료"), ("calendar", "/schedule", "학사일정")) if k in kinds]
+    if not links:
+        return ""
+    return "<div class='goon'><b>이제 볼 곳</b>" + "".join(f"<a class='btn sm' href='{h}'>{E(t)}</a>" for h, t in links) + "</div>"
+
+
 def view_upload(user, results=None, con=None):
     tok = f"<input type='hidden' name='token' value='{E(user['csrf'])}'>"
     res = ""
@@ -1352,7 +1436,7 @@ def view_upload(user, results=None, con=None):
                "파일의 반·번호·이름으로 명부를 채우고 저장합니다. 화면을 새로 고치면 표시가 풀리니 다시 켜 주세요.</div>") + res
     if results:
         res = ("<h2>올린 결과</h2><p class='sub'>검산이 맞지 않거나 명부에 없는 학생은 저장하지 않고 이유를 보여 줍니다. "
-               "명부를 고친 뒤 같은 파일을 다시 올리면 됩니다(이미 저장된 학생은 그대로 둡니다).</p>" + res)
+               "명부를 고친 뒤 같은 파일을 다시 올리면 됩니다(이미 저장된 학생은 그대로 둡니다).</p>" + after_upload(results, user) + res)
     admin_roster = ("<label style='margin-top:10px'>명부를 올릴 때: 학년도 <span class='na'>(CSV는 꼭, 학년이력 PDF는 비워 두면 출력일로 정함)</span> <input type='text' name='year' inputmode='numeric' "
                     "placeholder='예: 2026' style='max-width:140px;display:block;margin-top:4px'></label>") if user["is_admin"] else ""
     body = (f"<h1>자료 올리기</h1><p class='sub'>시험이 끝나면 파일을 여기에 끌어다 놓으세요. 학생마다 자동으로 나뉘어 저장되고, 학생 카드에 바로 나옵니다.</p>"
@@ -1383,14 +1467,14 @@ def view_upload(user, results=None, con=None):
             "<div style='margin-top:12px'><button class='btn pri' type='submit' id='go'>올리기</button></div></form>"
             "<div class='card'><b>무엇을 올리나요?</b><ul class='facts prose' style='margin-top:8px'>"
             "<li class='info'><b>모의고사</b> 학교로 온 <b>개인별 성적통지표 PDF</b>(반별 파일 그대로). 문항별 정오와 세부영역까지 읽습니다.</li>"
-            "<li class='info'><b>학생부</b> 나이스 <b>학교생활기록부 PDF</b>(반 전체를 한 파일로 출력해도 됩니다). <b>교과학습발달상황의 성적 표만</b> 읽고, "
-            "인적사항·세부능력 및 특기사항·행동특성 같은 글은 읽지도 저장하지도 않습니다. 학기 성적은 일람표 계산값보다 학생부 값을 먼저 씁니다.</li>"
+            "<li class='info'><b>학생부</b> 나이스 <b>학교생활기록부 PDF</b>(한 명씩이 아니라 반 전체를 한 파일로). <b>교과 성적</b>과 <b>세특·창체·행동특성 글</b>을 학생마다 나누어 저장하고, "
+            "주민등록번호·주소·가족·출결·수상·봉사 실적은 저장하지 않습니다. 글은 담임·학년부장·관리자만 봅니다. 한 반(30명쯤)을 읽는 데 2~3분 걸리니 한 번에 한 반씩 올려 주세요. 학기 성적은 일람표 계산값보다 학생부 값을 먼저 씁니다.</li>"
             "<li class='info'><b>내신</b> 나이스 <b>전과목 성적 일람표 엑셀</b>(지필 회차별 또는 학기말). 석차등급을 학년 수강자 안에서 계산하므로 <b>학년 전체</b> 파일을 올려 주세요.</li>"
             "<li class='info'><b>모의고사 양식</b> 통지표 PDF가 없을 때 씁니다. <a href='/form?k=mock'>빈 양식</a>에 원점수·표준점수·백분위·등급을 적어 올리세요. 문항별 진단은 통지표 PDF가 있어야 나옵니다.</li>"
             "<li class='info'><b>구글 시트</b> '파일 → 다운로드 → Microsoft Excel(.xlsx)'로 받은 파일을 올리면 됩니다.</li>"
             + ("<li class='info'><b>명부</b> 나이스 <b>'학교생활기록부 학년이력' PDF</b>(반마다 한 파일, 여러 개 한꺼번에). 지난 학년 반·번호가 있어 학생이 정확히 이어집니다. 담임 이름은 저장하지 않습니다. 학번·이름 CSV도 됩니다(관리자).</li>"
                "<li class='info'><b>참고 자료</b> 학사일정, 선배 대입 기록, 학과별 권장과목, 대입 자료는 아래 표를 보고 양식을 받아 올립니다(관리자).</li>" if user["is_admin"] else "")
-            + "</ul><p class='sub'>성적 파일은 남기지 않고 읽은 성적만 저장합니다(모집요강 PDF만 파일째 보관합니다). 누가 무엇을 올렸는지는 기록됩니다.</p></div></div>"
+            + "</ul><p class='sub'>올린 파일은 남기지 않고 읽은 성적과 학생부 글만 저장합니다(모집요강 PDF만 파일째 보관합니다). 누가 무엇을 올렸는지는 기록됩니다.</p></div></div>"
             + (upload_slots(con) if con is not None and user["is_admin"] else "") +
             ""
             "<script>(function(){const f=document.getElementById('files'),d=document.getElementById('drop'),p=document.getElementById('picked');"
@@ -1402,7 +1486,7 @@ def view_upload(user, results=None, con=None):
             "p.textContent='먼저 파일을 고르거나 끌어다 놓으세요. (결과 화면이 나온 뒤에는 파일을 다시 골라야 합니다)';p.style.color='var(--accent)';"
             "d.style.borderColor='var(--accent)';return;}const mb=[...f.files].reduce((a,x)=>a+x.size,0);if(mb>" + str(uploads.MAX_BYTES - 200_000) + "){e.preventDefault();"
             "p.textContent='고른 파일을 합친 크기가 " + str(uploads.MAX_BYTES // (1024 * 1024)) + "MB를 넘습니다. 몇 개씩 나눠 올려 주세요.';p.style.color='var(--accent)';return;}"
-            "const b=document.getElementById('go');b.textContent='읽는 중… (PDF가 크면 1분쯤)';b.disabled=true;});})();</script>")
+            "const b=document.getElementById('go');b.textContent='읽는 중… (학생부 한 반은 2~3분) 창을 닫지 마세요';b.disabled=true;});})();</script>")
     return page("자료 올리기", body, crumb="<a href='/classes'>반 고르기</a> › 자료 올리기", user=user)
 
 
@@ -1674,6 +1758,15 @@ def make_handler(db_path, sessions=None, demo=False):
                     y, g, c = int(q["y"]), int(q["g"]), int(q["c"])
                     out, uids = view_brief_all(con, user, y, g, c)
                     accounts.log(con, user["id"], "brief_all" if out else "class_denied", detail=f"{y}학년도 {g}학년 {c}반 상담 한 장 {len(uids)}명")
+                elif u.path == "/letter/all":
+                    y, g, c = int(q["y"]), int(q["g"]), int(q["c"])
+                    out, uids = view_letter_all(con, user, y, g, c)
+                    accounts.log(con, user["id"], "letter_all" if out else "class_denied", detail=f"{y}학년도 {g}학년 {c}반 가정 통신문 {len(uids)}명")
+                elif u.path == "/print":
+                    y, g, c = int(q["y"]), int(q["g"]), int(q["c"])
+                    out = view_print(con, user, y, g, c)
+                    if out is None:
+                        accounts.log(con, user["id"], "class_denied", detail=f"{y}학년도 {g}학년 {c}반 인쇄")
                 elif u.path in ("/letter", "/student", "/brief") and not insights.profile(con, q["uid"]):
                     self._send(page("없음", "<h1>학생을 찾을 수 없습니다</h1><p><a class='btn pri' href='/'>처음으로</a></p>", user=user), 404)
                     return
@@ -1718,6 +1811,10 @@ def make_handler(db_path, sessions=None, demo=False):
                     out = page("학사일정", schedule.page_html(schedule.load(con), date.today(), int(y) if y.isdigit() else None), crumb="<a href='/'>처음</a> › 학사일정", user=user)
                 elif u.path == "/classes":
                     out = view_classes(con, user)
+                elif u.path == "/saeng":
+                    y, g, c = int(q["y"]), int(q["g"]), int(q["c"])
+                    out = view_saeng(con, user, y, g, c)
+                    accounts.log(con, user["id"], "saeng_view" if out else "class_denied", detail=f"{y}학년도 {g}학년 {c}반 학생부")
                 elif u.path == "/board":
                     y, g, c = int(q["y"]), int(q["g"]), int(q["c"])
                     out = view_board(con, user, y, g, c, q.get("f", "all"), q.get("sort", ""))
@@ -2063,6 +2160,14 @@ def make_handler(db_path, sessions=None, demo=False):
                     if code != "a0":
                         accounts.log(con, user["id"], "applied", uid=uid, detail=path.rsplit("/", 1)[-1])
                     self._redirect(f"/student?uid={quote(uid)}&saved={code}#applied")
+                    return
+                elif path == "/saeng/delete":
+                    if not (accounts.can_write_counsels(con, user, uid) or user["is_admin"]):
+                        self._refuse(con, user, path, uid)
+                        return
+                    saengtext.delete(con, uid)
+                    accounts.log(con, user["id"], "saeng_delete", uid=uid)
+                    self._redirect(f"/student?uid={quote(uid)}&saved=sg0#saeng")
                     return
                 elif path in ("/counsel", "/counsel/delete", "/counsel/restore"):
                     if not accounts.can_write_counsels(con, user, uid):

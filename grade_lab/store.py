@@ -125,6 +125,11 @@ CREATE TABLE IF NOT EXISTS naesin_official (    -- 학생부(나이스) 교과�
   import_id INTEGER NOT NULL,
   PRIMARY KEY (uid, school_year, semester, subject)
 );
+CREATE TABLE IF NOT EXISTS saenggibu_text (     -- 학생부 글(세특·자율·동아리·진로·행특·희망분야). 상담 기록을 볼 수 있는 선생님만 본다
+  uid TEXT NOT NULL REFERENCES students(uid), grade INTEGER NOT NULL, area TEXT NOT NULL, subject TEXT NOT NULL DEFAULT '',
+  body TEXT NOT NULL, printed TEXT NOT NULL, import_id INTEGER NOT NULL,
+  PRIMARY KEY (uid, grade, area, subject)
+);
 CREATE TABLE IF NOT EXISTS mock_supplement (
   exam_id TEXT NOT NULL, uid TEXT NOT NULL, subject TEXT NOT NULL, item_nos TEXT NOT NULL,
   PRIMARY KEY (exam_id, uid, subject)
@@ -1010,6 +1015,23 @@ def _ensure_enrolled(con, stu, make_roster) -> tuple[str | None, str | None]:
     return enr[0], None
 
 
+def save_texts(con, uid, stu, import_id) -> str:
+    """학생부 글. 나중에 출력한 학생부로 통째로 바꾸고, 더 예전에 출력한 것은 넣지 않는다. → new·changed·same·old·none"""
+    new = {(t["grade"], t["area"], t["subject"]): t["body"] for t in stu.get("texts", [])}
+    if not new:
+        return "none"
+    day = f"{stu['printed'][0]}-{stu['printed'][1]:02d}"
+    rows = con.execute("SELECT grade, area, subject, body, printed FROM saenggibu_text WHERE uid=?", (uid,)).fetchall()
+    if rows and max(r[4] for r in rows) > day:
+        return "old"
+    if {tuple(r[:3]): r[3] for r in rows} == new:
+        con.execute("UPDATE saenggibu_text SET printed=? WHERE uid=?", (day, uid))
+        return "same"
+    con.execute("DELETE FROM saenggibu_text WHERE uid=?", (uid,))
+    con.executemany("INSERT INTO saenggibu_text VALUES (?,?,?,?,?,?,?)", [(uid, *k, b, day, import_id) for k, b in new.items()])
+    return "changed" if rows else "new"
+
+
 def import_saenggibu(con, res: dict, file_name: str, file_hash: str, replace=False, make_roster=False) -> dict:
     """saenggibu.read_pdf 결과를 저장한다. 학생마다: 새 학기 성적은 더하고, 이미 있는 값과 다르면 바꾸지 않는다(관리자 '바꾸기'만)."""
     import saenggibu
@@ -1022,8 +1044,13 @@ def import_saenggibu(con, res: dict, file_name: str, file_hash: str, replace=Fal
     cur = con.execute("INSERT INTO imports (file_name, file_hash, imported_at, exam_id, n_pages) VALUES (?,?,?,?,?)",
                       (file_name, file_hash, datetime.now().isoformat(timespec="seconds"), "학생부", len(res["students"])))
     import_id = cur.lastrowid
+    rep["texts"] = {}
     for stu in res["students"]:
         if stu["problems"]:
+            who = _ensure_enrolled(con, stu, make_roster)[0] if stu.get("who_ok") else None
+            if who:
+                k = save_texts(con, who, stu, import_id)
+                rep["texts"][k] = rep["texts"].get(k, 0) + 1
             rep["held"].append((stu["first_page"], f"{stu['class']}반 {stu['number']}번: " + " · ".join(stu["problems"][:3])
                                 + (f" 외 {len(stu['problems']) - 3}건" if len(stu["problems"]) > 3 else "")))
             continue
@@ -1031,6 +1058,8 @@ def import_saenggibu(con, res: dict, file_name: str, file_hash: str, replace=Fal
         if not uid:
             rep["held"].append((stu["first_page"], why))
             continue
+        k = save_texts(con, uid, stu, import_id)
+        rep["texts"][k] = rep["texts"].get(k, 0) + 1
         new = {}
         for r in stu["rows"]:
             new[(saenggibu.year_of(stu, r["grade"]), r["semester"], r["subject"])] = (r["grade"],) + tuple(r[k] for k in OFFICIAL_FIELDS)
