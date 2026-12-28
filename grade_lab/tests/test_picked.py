@@ -80,7 +80,8 @@ class Build(unittest.TestCase):
         self.put("2026-10-05", ["부산대"], [("부산대|없어진전형|전체", "<b>")])
         d = self.run_()
         self.assertEqual((d["base"], d["new"]), (None, 0))
-        self.assertEqual([r["now"] for r in d["rows"]], ["올해 전형 자료에 없음"])   # 같은 대학의 전형을 담았으면 대학 줄은 따로 내지 않는다
+        self.assertEqual([r["title"] for r in d["rows"]], ["부산대 <b>", "부산대"])      # 전형을 먼저, 그 대학을 다음에
+        self.assertEqual(d["rows"][0]["now"], "올해 전형 자료에 없음")
         self.assertNotIn("<b>학", picked.html_(d))
         self.assertIn("&lt;b&gt;", picked.html_(d))
 
@@ -105,6 +106,22 @@ class Web(unittest.TestCase):
         self.assertNotIn("지난 상담", card(other))
         self.assertNotIn("4월 17일", card(other))
 
+    def test_basket_saves_at_once(self):
+        """관심 칸을 누르면 화면을 새로 열지 않고 카드와 바구니만 돌려받는다."""
+        f = {"uid": self.uid, "univ": "경북대", "memo": "간호", "quick": "1"}
+        code, h = self.post(self.hr, "/target", f)[:2]
+        self.assertEqual(code, 200)
+        self.assertIn("data-un='경북대'", h)
+        self.assertIn("id='picked'", h)
+        self.assertNotIn("<html", h)
+        page = self.get(self.math, f"/student?uid={self.uid}")[1]
+        dock = page.split("id='dock'")[1].split("<script>")[0]
+        self.assertIn("경북대", dock)
+        self.assertNotIn("빼기", dock)                               # 다른 선생님은 보기만 한다
+        self.assertEqual(self.post(self.math, "/target", f)[0], 403)
+        h = self.post(self.hr, "/target", {k: v for k, v in f.items() if k != "univ"})[1]
+        self.assertNotIn("data-un=", h)
+
     def test_tells_why_others_cannot_pick(self):
         con = sqlite3.connect(self.db)
         con.execute("DELETE FROM goals")
@@ -112,7 +129,7 @@ class Web(unittest.TestCase):
         con.commit()
         con.close()
         why = "지금 담임 선생님만"
-        h = {k: self.get(w, f"/student?uid={self.uid}")[1].split("id='picked'")[1].split("id='goals'")[0] for k, w in (("hr", self.hr), ("math", self.math), ("boss", self.boss))}
+        h = {k: self.get(w, f"/student?uid={self.uid}")[1].split("id='picked'")[1].split("id='dock'")[0] for k, w in (("hr", self.hr), ("math", self.math), ("boss", self.boss))}
         self.assertNotIn(why, h["hr"])
         self.assertIn(why, h["math"])
         self.assertNotIn("/admin", h["math"])

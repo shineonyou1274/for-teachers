@@ -21,7 +21,15 @@ CSS = """
 .pk table{font-size:14px}.pk td,.pk th{white-space:normal;word-break:keep-all;vertical-align:top;padding:9px 8px}.pk th.l,.pk td.l{text-align:left}
 .pk th:first-child{width:42%}.pk small{display:block;font-size:12px;color:var(--muted);line-height:1.5}.pk .day{white-space:nowrap}
 .pk .was{color:var(--muted)}.pk .new{display:inline-block;font-size:11.5px;font-weight:700;border-radius:99px;padding:1px 8px;margin-left:6px;background:var(--rose-soft);color:var(--rose-ink);white-space:nowrap}
-.pk .sum{display:flex;gap:6px 18px;flex-wrap:wrap;margin:8px 0 4px;font-size:14px}.pk details{margin-top:10px;font-size:13px}.pk details li{margin:3px 0}
+.pk .sum{display:flex;gap:6px 18px;flex-wrap:wrap;margin:8px 0 4px;font-size:14px}.dock{position:fixed;right:20px;bottom:20px;z-index:20;display:flex;flex-direction:column;align-items:flex-end;gap:8px;max-width:calc(100vw - 28px)}
+.dockb{font:inherit;font-size:15px;font-weight:600;border:0;border-radius:99px;padding:12px 18px;background:var(--ink);color:var(--bg);cursor:pointer;box-shadow:0 6px 20px rgba(10,16,34,.28)}
+.dockb b{display:inline-block;min-width:22px;padding:1px 6px;margin-left:4px;border-radius:99px;background:var(--rose);color:var(--surface);font-size:13px;text-align:center}
+.dockp{width:min(340px,calc(100vw - 28px));box-sizing:border-box;max-height:min(60vh,520px);overflow:auto;background:var(--surface);color:var(--ink);border:1px solid var(--line);border-radius:16px;padding:14px 16px;box-shadow:0 12px 34px rgba(10,16,34,.28);font-size:14px}
+.dockh{display:flex;justify-content:space-between}.dockp ul{list-style:none;margin:8px 0;padding:0}.dockp li{display:flex;justify-content:space-between;align-items:flex-start;gap:10px;padding:9px 0;border-top:1px solid var(--line);word-break:keep-all}
+.dockp li form{margin:0}.dockp li small{display:block;font-size:12px;color:var(--muted);line-height:1.5}.dockp li div .linkbtn{padding:0;white-space:normal;text-align:left}
+.dockm{position:absolute;right:0;bottom:calc(100% + 8px);max-width:min(340px,calc(100vw - 28px));width:max-content;font-size:13.5px;border-radius:10px;background:var(--good-soft);color:var(--ink);padding:7px 12px;box-shadow:0 4px 14px rgba(10,16,34,.2)}.dockm:empty{display:none}.dockm.bad{background:var(--warn-soft);color:var(--warn-ink)}
+@media (max-width:640px){.dock{right:14px;bottom:14px}}
+.pk details{margin-top:10px;font-size:13px}.pk details li{margin:3px 0}
 """
 
 
@@ -120,7 +128,7 @@ def build(con, uid, adm, mocks, counsels=None, today: str | None = None) -> dict
         prev = None
 
     def row(it, days, title, sub, lines, fn):
-        r = {"univ": title.split(" ")[0], "title": title, "sub": sub, "since": _since(days, it), "new": bool(base) and it not in old, "now": None, "was": None, "move": 0}
+        r = {"item": it, "title": title, "sub": sub, "since": _since(days, it), "new": bool(base) and it not in old, "now": None, "was": None, "move": 0}
         rules = [ln for ln in lines if ln["rule"] is not None]
         if not lines:
             r["now"] = "올해 전형 자료에 없음"
@@ -135,14 +143,14 @@ def build(con, uid, adm, mocks, counsels=None, today: str | None = None) -> dict
                 r["move"] = 0 if v is None or w is None or v == w else (1 if v < w else -1)
         return r
 
-    rows, with_goal = [], {k.split("|")[0] for k, _ in now_g}
+    rows = []
     for u in admissions.UNIVS:
         for it in now_g:
             if it[0].split("|")[0] == u:
                 _, n, label = it[0].split("|")
                 lines = [ln for g in adm["groups"] for ln in g["lines"] if goals.key(g["r"], ln["label"]) == it[0]]
                 rows.append(dict(row(it, gdays, u + (" " + it[1] if it[1] else ""), f"{n} · {label}", lines, lambda ls, m: _goal_state(ls[0], m)), univ=u))
-        if u in now_t and u not in with_goal:       # 전형까지 담은 대학은 전형 줄이 더 자세하다
+        if u in now_t:
             lines = [ln for g in adm["groups"] if g["r"]["univ"] == u for ln in g["lines"]]
             rows.append(dict(row(u, tdays, u, "관심 대학", lines, _univ_state), univ=u))
     gone = [_name(x) for x in list(_at(tdays, base)) + list(_at(gdays, base)) if x not in now_t and x not in now_g] if base else []
@@ -156,6 +164,45 @@ def build(con, uid, adm, mocks, counsels=None, today: str | None = None) -> dict
             e[1].extend(b)
     return {"rows": rows, "gone": gone, "base": base, "talk": talk, "last": last and last["label"], "prev": prev and prev["label"],
             "new": sum(r["new"] for r in rows), "moved": sum(r["move"] != 0 for r in rows), "log": sorted(log.items(), reverse=True)}
+
+
+def dock(d, uid, csrf=None) -> str:
+    """오른쪽 아래에 떠 있는 바구니. csrf: 담고 뺄 수 있는 선생님이면 요청 비밀값. 볼 것도 할 일도 없으면 내지 않는다."""
+    if not d["rows"] and not csrf:
+        return "<div id='dock'></div>"
+    lis = ""
+    for r in d["rows"]:
+        name, out = E(r["title"]), ""
+        if csrf and isinstance(r["item"], str):
+            out = f"<button type='button' class='linkbtn' data-un='{E(r['item'])}' aria-label='{name} 빼기'>빼기</button>"
+        elif csrf:
+            k, dept = r["item"]
+            out = (f"<form method='post' action='/goal/remove'><input type='hidden' name='token' value='{E(csrf)}'><input type='hidden' name='uid' value='{E(uid)}'>"
+                   f"<input type='hidden' name='key' value='{E(k)}'><input type='hidden' name='dept' value='{E(dept)}'><button class='linkbtn' type='submit' aria-label='{name} 빼기'>빼기</button></form>")
+        lis += (f"<li><div><button type='button' class='linkbtn' data-go='{E(r['univ'])}'><b>{name}</b></button><small>{E(r['sub'])}</small><small>{E(r['now'])}</small></div>{out}</li>")
+    body = f"<ul>{lis}</ul>" if lis else "<p class='sub' style='margin:8px 0'>아직 비어 있습니다. 표의 '관심' 칸에 표시하면 바로 담깁니다.</p>"
+    n = len(d["rows"])
+    return (f"<div class='dock noprint' id='dock'><div class='dockp' id='dockp' role='region' aria-label='담은 대학' hidden><div class='dockh'><b>담은 대학</b><button type='button' class='linkbtn' data-dock='close'>닫기</button></div>"
+            f"{body}<a href='#adm' data-dock='top'>담은 날과 달라진 점 보기</a></div>"
+            f"<button type='button' class='dockb' data-dock='open' aria-expanded='false' aria-controls='dockp'>담은 대학 <b>{n}</b></button><div class='dockm' role='status'></div></div>")
+
+
+# 관심 칸을 누르면 바로 저장한다. 차례로 보내고(빨리 여러 번 눌러도 순서가 바뀌지 않게), 저장하지 못하면 칸을 되돌리고 알린다.
+SCRIPT = """<script>(function(){const $=s=>document.querySelector(s),all=s=>[...document.querySelectorAll(s)];let q=Promise.resolve(),t=0;
+const same=v=>all('.ucmp input[name=univ]').filter(c=>c.value===v);
+function open(v){const p=$('#dockp');if(!p)return;p.hidden=!v;$('.dockb').setAttribute('aria-expanded',v);}
+function say(x,bad){const m=$('.dockm');if(!m)return;m.textContent=x;m.classList.toggle('bad',!!bad);clearTimeout(t);t=setTimeout(()=>{m.textContent='';},bad?8000:2200);}
+function mark(v,on){same(v).forEach(c=>{c.checked=on;const b=c.closest('tbody'),n=b.nextElementSibling;
+[b,n&&n.classList.contains('umore')?n:null].forEach(x=>x&&x.querySelectorAll('tr').forEach(r=>r.classList.toggle('pick',on)));});}
+function save(v,on){const f=$('#tgt');if(!f)return;mark(v,on);q=q.then(async()=>{const b=new URLSearchParams(new FormData(f));b.set('quick','1');
+try{const r=await fetch('/target',{method:'POST',body:b});const h=await r.text();const d=new DOMParser().parseFromString(h,'text/html'),k=d.getElementById('dock'),c=d.getElementById('picked');
+if(!r.ok||!k||!c)throw 0;const was=$('#dockp')&&!$('#dockp').hidden;$('#picked').replaceWith(c);$('#dock').replaceWith(k);if(was)open(true);say(v+(on?' 담음':' 뺌'));}
+catch(e){mark(v,!on);say(v+(on?': 담지':': 빼지')+' 못했습니다. 로그인이 끝났을 수 있으니 화면을 새로 고쳐 주세요.',true);}});}
+document.addEventListener('change',e=>{if(e.target.matches('.ucmp input[name=univ]'))save(e.target.value,e.target.checked);});
+document.addEventListener('click',e=>{const u=e.target.closest('#dock [data-un]');if(u){save(u.dataset.un,false);return;}
+const b=e.target.closest('[data-dock]');if(!b)return;const k=b.dataset.dock;if(k==='top'){e.preventDefault();open(false);const c=$('#picked');window.scrollTo({top:c.getBoundingClientRect().top+scrollY-($('.tabbar')?$('.tabbar').offsetHeight+16:0),behavior:'smooth'});}
+else open(k==='open'&&$('#dockp').hidden);if(k==='close')$('.dockb').focus();});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&$('#dockp')&&!$('#dockp').hidden){open(false);$('.dockb').focus();}});})();</script>"""
 
 
 def _day(s, year=None):
@@ -173,7 +220,7 @@ def html_(d, year=None, can=True, admin=False) -> str:
         if not can:
             how = " 담임을 맡고 있으면 <a href='/admin'>관리자 화면</a>에서 자기 이름 줄의 '맡은 일 더하기'로 담임을 넣어 주세요." if admin else " 담임을 맡고 있으면 관리자에게 담임으로 넣어 달라고 하세요."
             return head + f"<p class='sub' style='margin:4px 0 0'>아직 담은 대학이 없습니다. 담는 것은 이 반의 지금 담임 선생님만 할 수 있어, 이 계정에는 담는 칸이 보이지 않습니다.{how}</p>{log}</div>"
-        return head + ("<p class='sub' style='margin:4px 0 0'>아직 담은 대학이 없습니다. 상담하면서 아래 '관심 전형'에 담거나 표의 '관심' 칸에 표시해 저장하면 여기에 모이고, "
+        return head + ("<p class='sub' style='margin:4px 0 0'>아직 담은 대학이 없습니다. 상담하면서 아래 '대학 한눈에 견주기' 표의 '관심' 칸에 표시하거나 '관심 전형'에 담으면 여기에 모이고, "
                        f"다음 상담 때 달라진 점이 나옵니다.</p>{log}</div>")
     what = "지난 상담" if d["talk"] else "지난번에 고친 날"
     top = ""

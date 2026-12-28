@@ -803,6 +803,16 @@ def adm_parts(con, uid, ov):
     return adm, p, k, al, visuals.univ_rows(adm, k, p, al)
 
 
+def picked_part(con, uid, user, adm=None, ov=None):
+    """'담은 대학' 카드와 오른쪽 아래 바구니. 관심 칸을 누를 때마다 이 부분만 새로 만들어 보낸다."""
+    if ov is None:
+        ov = overview.build(con, uid)
+        adm = admissions.build(ov)
+    can = accounts.can_write_counsels(con, user, uid)
+    d = picked.build(con, uid, adm, ov["mocks"], records.counsels(con, uid) if accounts.can_see_counsels(con, user, uid) else None)
+    return picked.html_(d, can=can, admin=bool(user["is_admin"])) + picked.dock(d, uid, user["csrf"] if can else None)
+
+
 def view_find(con, user, q):
     """이름이나 학번으로 학생 찾기(볼 수 있는 학생만)."""
     q = store.norm_name(q)[:30]
@@ -922,7 +932,7 @@ def view_student(con, uid, user, msg=None, term=None, edit_id=None, draft=None, 
     utable = visuals.univ_table(urows, tg["univs"], bool(al.get("total")), form)
     can_write = accounts.can_write_counsels(con, user, uid)
     gcards = goals.html_(goals.build(goals.load(con, uid), adm, urows, ov["mocks"]), uid, user["csrf"] if can_write else None, saved)
-    pcard = picked.html_(picked.build(con, uid, adm, ov["mocks"], records.counsels(con, uid) if accounts.can_see_counsels(con, user, uid) else None), can=can_write, admin=bool(user["is_admin"]))
+    pcard = picked_part(con, uid, user, adm, ov) + picked.SCRIPT
     surv, sv_ans, ap_tab = [], None, []
     if accounts.can_see_counsels(con, user, uid):
         sv_ans = next((v["a"] for v in survey.load(con, uid).values()), None)
@@ -944,7 +954,7 @@ def view_student(con, uid, user, msg=None, term=None, edit_id=None, draft=None, 
                  "<h3 style='margin-top:20px'>상담 때 확인할 것</h3><p class='sub'>자료만으로는 실수인지 개념 부족인지 단정할 수 없어, 학생과 함께 확인하는 방법을 적었습니다.</p>"
                  f"<div class='card'><ul class='facts'>{qlist}</ul></div>"
                  + (f"<h3 style='margin-top:20px'>목표 잡기</h3><div class='two'>{visuals.goal(ov)}{visuals.leverage(ov)}</div>" if visuals.goal(ov) else "")),
-                ("adm", "진학 참고", {"1": "<div class='notice'>관심 대학을 저장했습니다.</div>", "0": "<div class='notice'>바뀐 내용이 없어 저장하지 않았습니다.</div>"}.get(saved, "")
+                ("adm", "진학 참고", {"1": "<div class='notice'>희망 학과·메모와 관심 대학을 저장했습니다.</div>", "0": "<div class='notice'>바뀐 내용이 없어 저장하지 않았습니다.</div>"}.get(saved, "")
                  + pcard + gcards + overview_html.admissions_html(adm, pr, kyo, al, utable, (tg["univs"] or [None])[0])),
                 ("course", "교과 이수", course),
                 ("diag", "과목별 진단",
@@ -2000,6 +2010,9 @@ def make_handler(db_path, sessions=None, demo=False):
                     saved = records.save_targets(con, uid, form.get("univ_all") or [], form.get("memo"), user["id"])
                     if saved:
                         accounts.log(con, user["id"], "target", uid=uid)
+                    if form.get("quick"):              # 바구니: 화면을 새로 열지 않고 그 부분만 바꾼다
+                        self._send(picked_part(con, uid, user))
+                        return
                     self._redirect(f"/student?uid={quote(uid)}&saved={'1' if saved else '0'}#adm")
                     return
                 elif path in ("/goal/add", "/goal/remove", "/survey"):

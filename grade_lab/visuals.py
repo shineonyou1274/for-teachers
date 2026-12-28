@@ -37,7 +37,6 @@ CSS = """
 .goal,.goal+.card,.two>.card{min-width:0}.goal table{margin-top:10px;width:100%}.goal td,.goal th{white-space:normal}.lev td,.lev th{white-space:normal}
 .ucmp td,.ucmp th{padding:7px 8px}.ucmp{border-bottom:1px solid var(--line)}.ucmp td{word-break:keep-all;overflow-wrap:break-word}.ucmp td[rowspan]:not([rowspan='1']){vertical-align:top}
 .ubox{display:flex;gap:8px;align-items:flex-end;margin-top:10px}.ubox label{flex:1 1 0;min-width:0;margin:0}.ubox .btn{white-space:nowrap}
-.ubox.stick-b{position:sticky;bottom:0;z-index:3;background:var(--surface);border-top:1px solid var(--line);margin:10px -16px -16px;padding:10px 16px 12px;border-radius:0 0 14px 14px}
 .ucmp td{white-space:normal;vertical-align:middle}.ucmp .dots{white-space:nowrap}.ucmp td.l{min-width:92px}.ucmp td.crit{min-width:170px}
 .ubar{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0}.ubar button{font:inherit;font-size:13.5px;font-weight:600;padding:6px 14px;border-radius:99px;border:1px solid var(--line);background:var(--surface);color:var(--ink);cursor:pointer}
 .ubar button[aria-pressed=true]{background:var(--ink);color:var(--surface);border-color:var(--ink)}
@@ -293,13 +292,13 @@ def univ_table(rows, picks=(), al_total=False, form=None):
     picks = list(picks)
     save = ""
     if form:
-        save = (f"<form method='post' action='/target' id='tgt' class='ubox stick-b'>{form['tok']}"
+        save = (f"<form method='post' action='/target' id='tgt' class='ubox'>{form['tok']}"
                 f"<label>희망 학과·메모<input type='text' name='memo' maxlength='200' value='{E(form['memo'])}' placeholder='예: 간호학과, 부산권 우선'></label>"
-                "<button class='btn' type='submit'>관심 대학 저장</button></form>")
+                "<button class='btn' type='submit'>메모 저장</button></form>")
     elif picks:
         save = "<p class='sub' style='margin:6px 0 0'>★ 담임 선생님이 저장한 관심 대학</p>"
     dots = "동그라미는 최근 모의고사 순서이고 ✓가 맞춘 회차, ?는 성적이 없어 모르는 회차입니다. 고1·2 학력평가에는 졸업생이 없어 수능에서는 더 어려울 수 있습니다. "
-    pick = "왼쪽 칸에 표시하고 저장하면 관심 대학이 맨 위로 오고 상담 한 장에 나옵니다." if form else ""
+    pick = "왼쪽 '관심' 칸에 표시하면 바로 담깁니다. 담은 대학은 다음에 열 때 맨 위로 오고 상담 한 장에 나옵니다." if form else ""
     views = (("교과", "학생부교과", f"<p class='sub' style='margin:2px 0 8px'>{dots}교과 점수는 대학마다 만점과 식이 달라 <b>대학끼리 견주는 숫자가 아닙니다</b>. {pick}</p>"
               + _track_table(rows, "교과", picks, al_total, form)),
              ("종합", "학생부종합", f"<p class='sub' style='margin:2px 0 8px'>종합전형은 서류를 함께 보므로 <b>내신만으로 정해지지 않습니다</b>. {dots}{pick}</p>"
@@ -310,16 +309,16 @@ def univ_table(rows, picks=(), al_total=False, form=None):
     panes = "".join(f"<div class='uview' data-v='{k}'{'' if k == '교과' else ' hidden'}>{b}</div>" for k, _, b in views)
     return (f"<div class='card' style='margin-top:12px'><b>대학 한눈에 견주기</b><div class='ubar' role='group' aria-label='전형 종류'>{bar}</div>{panes}{save}</div>"
             "<script>(function(){const bs=[...document.querySelectorAll('.ubar button')];bs.forEach(b=>b.addEventListener('click',()=>{"
-            "bs.forEach(x=>x.setAttribute('aria-pressed',x===b));document.querySelectorAll('.uview').forEach(v=>v.hidden=v.dataset.v!==b.dataset.v);const f=document.getElementById('tgt');if(f)f.classList.toggle('stick-b',b.dataset.v==='교과'||b.dataset.v==='종합');}));"
+            "bs.forEach(x=>x.setAttribute('aria-pressed',x===b));document.querySelectorAll('.uview').forEach(v=>v.hidden=v.dataset.v!==b.dataset.v);}));"
             # 같은 대학 칸이 교과·종합 두 표에 있으니 함께 켜고 끈다
             "document.querySelectorAll('.ucmp input[name=univ]').forEach(c=>c.addEventListener('change',()=>document.querySelectorAll('.ucmp input[name=univ]')"
             ".forEach(o=>{if(o.value===c.value)o.checked=c.checked;})));"
             "const fold=(t,v)=>{const m=t.nextElementSibling,f=t.querySelector('.ufold');if(!f)return;t.classList.toggle('open',v);m.hidden=!v;f.setAttribute('aria-expanded',v);};"
             "document.querySelectorAll('.ucmp .uone').forEach(t=>t.addEventListener('click',e=>{if(e.target.closest('[data-go]')||e.target.closest('td').querySelector('input'))return;fold(t,!t.classList.contains('open'));}));"
             "document.querySelectorAll('.ufoldbar button').forEach(b=>b.addEventListener('click',()=>b.closest('.uview').querySelectorAll('.uone').forEach(t=>fold(t,!!b.dataset.all))));"
-            "document.querySelectorAll('.ucmp [data-go],.pk [data-go]').forEach(t=>t.addEventListener('click',()=>{"
+            "document.addEventListener('click',e=>{const t=e.target.closest('.ucmp [data-go],.pk [data-go],.dock [data-go]');if(!t)return;"
             "const b=[...document.querySelectorAll('.univbar button')].find(x=>x.dataset.univ===t.dataset.go);"
-            "if(b){b.click();b.closest('.univbar').scrollIntoView({block:'start',behavior:'smooth'});}}));})();</script>")
+            "if(b){b.click();b.closest('.univbar').scrollIntoView({block:'start',behavior:'smooth'});}});})();</script>")
 
 
 # ---------- 반 분포 ----------
