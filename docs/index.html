@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>성적 상담실 · 고등학교 선생님을 위한 상담 준비 프로그램</title>
+<meta name="description" content="내신과 모의고사를 한 화면에서 보고 상담을 준비합니다. 학생 성적은 선생님 컴퓨터에만 저장됩니다.">
+<style>
+@font-face{font-family:"Serif KR";src:url("fonts/NotoSerifKR-Bold.subset.woff2") format("woff2");font-weight:700;font-display:swap}
+:root{color-scheme:light;--bg:#fbf8f6;--card:#fff;--ink:#18233a;--ink2:#4a5468;--muted:#667085;--line:#e6e0dc;--navy:#2f5bb0;--rose:#b83d69;--rose-bg:#f9ebf0;--navy-bg:#edf2fb}
+*{box-sizing:border-box}html{scroll-behavior:smooth;scroll-padding-top:16px}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.75 Pretendard,"Apple SD Gothic Neo","Malgun Gothic","Noto Sans KR",sans-serif;word-break:keep-all;overflow-wrap:anywhere}
+h1,h2{font-family:"Serif KR","Noto Serif KR","Nanum Myeongjo",Batang,serif;font-weight:700;line-height:1.35;text-wrap:balance;margin:0}
+h1{font-size:clamp(31px,5.4vw,50px)}h2{font-size:clamp(25px,3.6vw,34px)}h3{font-size:19px;line-height:1.5;margin:0}
+p{margin:0}a{color:var(--navy);text-underline-offset:3px}
+.in{max-width:1080px;margin:0 auto;padding:0 20px}
+header{padding:30px 0 0}.name{font-family:"Serif KR",serif;font-weight:700;font-size:20px}
+.hero{padding-top:clamp(44px,8vw,88px);padding-bottom:clamp(36px,6vw,64px)}.hero p{color:var(--ink2);max-width:34em;margin-top:18px;font-size:18px}
+.go{display:flex;flex-wrap:wrap;gap:10px;margin-top:28px}
+.btn{display:inline-block;padding:13px 22px;border-radius:12px;font-weight:700;text-decoration:none;background:var(--ink);color:#fff;border:1px solid var(--ink)}
+.btn.soft{background:var(--card);color:var(--ink);border-color:#cfc7c1}.btn:hover{opacity:.88}
+a:focus-visible,button:focus-visible,summary:focus-visible{outline:3px solid var(--navy);outline-offset:3px;border-radius:8px}
+.small{font-size:15px;color:var(--muted);margin-top:14px}.hero .small{font-size:15px;color:var(--muted);margin-top:14px}
+section{padding:clamp(40px,6vw,68px) 0;border-top:1px solid var(--line)}
+.lead{color:var(--ink2);margin-top:10px;max-width:40em}
+.safe{display:grid;grid-template-columns:repeat(2,1fr);gap:0 40px;margin:26px 0 0;padding:0;list-style:none}
+.safe li{padding:18px 0;border-top:1px solid var(--line)}.safe b{display:block;font-size:19px;line-height:1.5}.safe span{color:var(--ink2);font-size:16px}
+.shots{display:grid;grid-template-columns:repeat(2,1fr);gap:26px 24px;margin-top:28px}
+figure{margin:0;min-width:0}figcaption{margin-top:10px;font-size:16px;color:var(--ink2)}figcaption b{color:var(--ink)}
+.zoom{display:block;width:100%;padding:0;border:1px solid var(--line);border-radius:14px;overflow:hidden;background:#fff;cursor:zoom-in;height:clamp(240px,34vw,380px)}
+.zoom img{display:block;width:100%;height:100%;object-fit:cover;object-position:top}.zoom.mid img{object-position:0 58%}
+.steps{margin:26px 0 0;padding:0;list-style:none;counter-reset:s}
+.steps li{counter-increment:s;display:grid;grid-template-columns:52px 1fr;gap:6px 14px;padding:20px 0;border-top:1px solid var(--line)}
+.steps li:before{content:counter(s);font:700 30px/1.2 "Serif KR",serif;color:var(--rose)}
+.file{display:inline-block;background:var(--navy-bg);border-radius:7px;padding:1px 9px;font-weight:700;font-size:16px}
+.steps p{color:var(--ink2);margin-top:4px}
+.note{background:var(--rose-bg);border-radius:14px;padding:18px 20px;margin-top:22px}.note b{display:block}
+.rules{margin:22px 0 0;padding:0 0 0 22px}.rules li{padding:5px 0}
+details{border-top:1px solid var(--line)}details:last-of-type{border-bottom:1px solid var(--line)}
+summary{cursor:pointer;padding:17px 4px;font-weight:700;font-size:18px}details>div{padding:0 4px 20px;color:var(--ink2)}details ul{margin:6px 0;padding-left:22px}
+footer{border-top:1px solid var(--line);padding:30px 0 50px;color:var(--muted);font-size:15px}footer nav{display:flex;flex-wrap:wrap;gap:8px 20px;margin-bottom:10px}
+dialog{border:0;padding:0;background:#fff;width:min(1100px,96vw);max-width:none;max-height:94vh;border-radius:14px;overflow:auto}dialog::backdrop{background:rgba(24,35,58,.72)}
+dialog img{display:block;width:100%;height:auto}.bar{position:sticky;top:0;display:flex;justify-content:space-between;align-items:center;gap:12px;background:#fff;border-bottom:1px solid var(--line);padding:9px 14px}
+.bar button{font:inherit;font-weight:700;background:var(--ink);color:#fff;border:0;border-radius:9px;padding:7px 16px;cursor:pointer;white-space:nowrap}
+@media(max-width:700px){.safe,.shots{grid-template-columns:1fr}.steps li{grid-template-columns:36px 1fr}.zoom{height:62vw}.btn{width:100%;text-align:center}}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+</style>
+</head>
+<body>
+<header><div class="in name">성적 상담실</div></header>
+<main>
+<div class="in hero">
+  <h1>엑셀과 PDF 사이를 오가던 성적 상담,<br>내 컴퓨터에서 한 번에</h1>
+  <p>내신과 모의고사 파일을 넣으면 반 전체와 학생 한 명의 흐름을 한 화면에서 볼 수 있습니다. 상담할 때 볼 종이와 가정통신문도 바로 인쇄합니다. 고등학교 담임·교과 선생님을 위한 무료 프로그램입니다.</p>
+  <div class="go"><a class="btn" href="https://github.com/shineonyou1274/for-teachers/archive/refs/heads/main.zip">지금 내려받기</a><a class="btn soft" href="#screens">가상 자료로 먼저 보기</a></div>
+  <p class="small">윈도우 컴퓨터용입니다. 회원 가입은 필요 없습니다. 받은 뒤에는 <a href="#install">설치 세 걸음</a>을 따라 하세요.</p>
+</div>
+
+<section id="safe"><div class="in">
+  <h2>학생 성적은 학교 밖으로 보내지 않습니다</h2>
+  <ul class="safe">
+    <li><b>AI를 쓰지 않습니다</b><span>등급과 평균은 정해진 계산식으로 냅니다. 학생 자료를 AI에 넣지 않습니다.</span></li>
+    <li><b>외부 서버로 학생 성적을 보내지 않습니다</b><span>인터넷은 프로그램을 설치하고 새 판을 받을 때만 씁니다.</span></li>
+    <li><b>성적은 선생님 컴퓨터 안 파일 하나에 저장됩니다</b><span>날마다 만드는 백업도 같은 컴퓨터에 남습니다. 만든 사람도 볼 수 없습니다.</span></li>
+    <li><b>학교의 확인을 먼저 받아 주세요</b><span>실제 성적을 넣기 전에 학교 개인정보 담당 선생님께 사용해도 되는지 확인해 주세요.</span></li>
+  </ul>
+</div></section>
+
+<section id="screens"><div class="in">
+  <h2>실제로 보는 화면</h2>
+  <p class="lead">모두 가상 학생으로 만든 화면입니다. 그림을 누르면 크게 볼 수 있습니다.</p>
+  <div class="shots">
+    <figure><button class="zoom" type="button"><img src="images/demo-class.webp" width="1600" height="1656" alt="가상 학생 반의 핵심 숫자, 반 성적 지도, 먼저 볼 학생 목록"></button><figcaption><b>반 성적 지도</b> · 먼저 살펴볼 학생을 까닭과 함께 보여 줍니다.</figcaption></figure>
+    <figure><button class="zoom mid" type="button"><img src="images/demo-student.webp" width="1600" height="2494" loading="lazy" alt="가상 학생의 내신·모의고사 흐름 그래프와 교과별 학기별 성적표"></button><figcaption><b>학생 카드</b> · 내신과 모의고사의 흐름을 나란히 봅니다.</figcaption></figure>
+    <figure><button class="zoom" type="button"><img src="images/demo-brief.webp" width="1300" height="1839" loading="lazy" alt="선생님이 상담할 때 보는 A4 한 장"></button><figcaption><b>상담 한 장</b> · 살펴볼 것과 물어볼 것이 A4 한 장에 담깁니다.</figcaption></figure>
+    <figure><button class="zoom" type="button"><img src="images/demo-letter.webp" width="1300" height="1875" loading="lazy" alt="가정으로 보내는 A4 가정통신문"></button><figcaption><b>가정통신문</b> · 넣을 내용을 골라 그 학생의 자료만 인쇄합니다.</figcaption></figure>
+  </div>
+</div></section>
+
+<section id="install"><div class="in">
+  <h2>설치는 세 걸음</h2>
+  <div class="note"><b>먼저 두 가지를 준비해 주세요</b>
+    ① <a href="https://www.python.org/downloads/">python.org</a>에서 ‘파이썬’을 받아 설치합니다. 이 프로그램을 움직이는 무료 도구입니다. 설치 첫 화면에서 <strong>Add python.exe to PATH</strong>를 꼭 체크하세요.<br>
+    ② 내려받은 압축 파일을 풉니다. 푸는 자리는 <a href="https://github.com/shineonyou1274/for-teachers/blob/main/%EC%84%A4%EC%B9%98%EC%95%88%EB%82%B4.md">설치 안내</a>에 적혀 있습니다.</div>
+  <ol class="steps">
+    <li><div><h3>처음 한 번 설치하기</h3><span class="file">1_처음_한번_설치.bat</span><p>두 번 누르면 필요한 것을 알아서 설치합니다. 처음 한 번만 하면 됩니다.</p></div></li>
+    <li><div><h3>가상 학생 40명으로 먼저 써 보기</h3><span class="file">2_연습용으로_열기.bat</span><p>로그인 화면에 나오는 연습용 계정으로 들어갑니다. 마음껏 눌러 보세요.</p></div></li>
+    <li><div><h3>우리 반 상담 시작하기</h3><span class="file">5_성적상담실_열기.bat</span><p>처음에는 <span class="file">8_관리자_계정_만들기.bat</span>으로 내 계정을 먼저 만듭니다. 들어가면 ‘처음 설정’이 학교 이름, 명부, 내신, 모의고사 차례로 안내합니다.</p></div></li>
+  </ol>
+  <p class="lead">한 학교의 파일로 시험해 만들었습니다. 처음에는 <strong>한 반만 넣어</strong> 나이스 화면과 같은지 견주어 보세요.</p>
+</div></section>
+
+<section id="rules"><div class="in">
+  <h2>쓰기 전 약속</h2>
+  <ul class="rules">
+    <li>학교 교사는 무료로 쓸 수 있습니다. 판매하거나 학원·유료 상담에 쓸 수 없습니다.</li>
+    <li>다른 학교 선생님께는 파일 대신 이 페이지나 저장소 주소를 알려 주세요.</li>
+    <li>계산 결과는 나이스와 대학 모집요강으로 마지막에 꼭 확인해 주세요.</li>
+  </ul>
+  <p class="lead"><a href="https://github.com/shineonyou1274/for-teachers/blob/main/%EC%9D%B4%EC%9A%A9%EC%A1%B0%EA%B1%B4.md">이용 조건 전체 보기</a></p>
+</div></section>
+
+<section id="faq"><div class="in">
+  <h2>자주 묻는 질문</h2><div style="margin-top:22px">
+  <details><summary>AI를 쓰나요?</summary><div>아니요. 등급, 평균, ‘먼저 볼 학생’은 모두 정해진 계산식과 규칙으로 냅니다. 합격 가능성을 예측하지도 않습니다.</div></details>
+  <details><summary>윈도우 PC만 되나요?</summary><div>설치는 윈도우 컴퓨터에 맞추어 만들었습니다. 한 대에 설치해 교내 공유로 열면, 같은 학교의 다른 선생님은 설치하지 않고 인터넷 창으로 볼 수 있습니다. 이때 성적은 학교 안 통신망으로만 오갑니다.</div></details>
+  <details><summary>어떤 파일을 넣을 수 있나요?</summary><div><ul>
+    <li>모의고사: 전국연합 개인별 성적통지표 PDF</li><li>내신: 나이스 전과목 성적 일람표 엑셀, 학교생활기록부 PDF</li><li>명부: 나이스 학교생활기록부 학년이력 PDF</li><li>그 밖에: 리로스쿨에서 받은 성적 엑셀</li></ul>
+    통지표 PDF가 없으면 프로그램에서 빈 양식을 받아 적어 넣을 수 있습니다. 학교마다 파일 모양이 조금 다를 수 있습니다.</div></details>
+  <details><summary>실제 학생 데이터가 이 저장소에 들어 있나요?</summary><div>아니요. 연습용 가상 학생 40명과 시험용으로 지어낸 파일만 들어 있습니다. 이 페이지의 화면도 모두 가상 학생입니다.</div></details>
+  <details><summary>오류나 궁금한 점은 어디서 보나요?</summary><div><a href="https://github.com/shineonyou1274/for-teachers/blob/main/%EC%84%B1%EC%A0%81%EC%83%81%EB%8B%B4%EC%8B%A4_%EC%8B%9C%EC%9E%91%ED%95%98%EA%B8%B0.md">성적상담실 시작하기</a>에 화면마다 쓰는 법과 자료 넣는 법이 있습니다. 설치가 잘되었는지는 <span class="file">7_프로그램_점검하기.bat</span>으로 볼 수 있습니다. 문제를 알릴 때는 학생 이름과 성적이 보이는 화면을 보내지 마세요.</div></details>
+  </div>
+</div></section>
+</main>
+<footer><div class="in"><nav><a href="https://github.com/shineonyou1274/for-teachers/blob/main/%EC%9D%B4%EC%9A%A9%EC%A1%B0%EA%B1%B4.md">이용조건.md</a><a href="https://github.com/shineonyou1274/for-teachers/blob/main/%EC%84%B1%EC%A0%81%EC%83%81%EB%8B%B4%EC%8B%A4_%EC%8B%9C%EC%9E%91%ED%95%98%EA%B8%B0.md">성적상담실_시작하기.md</a><a href="https://github.com/shineonyou1274/for-teachers">저장소</a></nav>현직 교사가 상담에 쓰려고 만들었습니다.</div></footer>
+<dialog aria-label="화면 크게 보기"><div class="bar"><span></span><button type="button">닫기</button></div><img alt=""></dialog>
+<script>
+(function(){const d=document.querySelector('dialog'),im=d.querySelector('img'),t=d.querySelector('.bar span');
+document.querySelectorAll('.zoom').forEach(b=>b.addEventListener('click',()=>{const s=b.querySelector('img');im.src=s.src;im.alt=s.alt;t.textContent=b.parentNode.querySelector('b').textContent;d.showModal();d.scrollTop=0;}));
+d.querySelector('button').addEventListener('click',()=>d.close());d.addEventListener('click',e=>{if(e.target===d)d.close();});})();
+</script>
+</body>
+</html>
