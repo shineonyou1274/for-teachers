@@ -56,6 +56,7 @@ import applied  # noqa: E402
 import board  # noqa: E402
 import classbar  # noqa: E402
 import saengtext  # noqa: E402
+import talk  # noqa: E402
 import courses  # noqa: E402
 import design  # noqa: E402
 import overview_html  # noqa: E402
@@ -199,9 +200,8 @@ PHONE_CSS = """
   .pn[style*='float:right']{float:none!important;margin:10px 0 12px}
   .stick td.l .na{white-space:nowrap}
   .hm .nm{position:sticky;left:0;background:var(--surface);z-index:1}
-  .tabbar button,.univbar button{padding:7px 10px;font-size:13.5px}
+  .univbar button{padding:7px 10px;font-size:13.5px}
   #mini{justify-content:flex-start;padding:12px 16px}#mini .linkbtn{position:static;transform:none;margin-left:auto}
-  .tabbar{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;margin-top:24px}.tabbar::-webkit-scrollbar{display:none}.tabbar button{white-space:nowrap;flex:none}
   .classlist a{min-width:0;flex:1 1 130px}
   h1{font-size:28px}
 }
@@ -247,7 +247,7 @@ def page(title, body, crumb="", user=None, bar=""):
             "document.getElementById('backbar').hidden=false;document.getElementById('goback').addEventListener('click',function(){"
             "if(history.length>1&&document.referrer.indexOf(location.origin)===0)history.back();else location.href='/';});})();</script>")
     return f"""<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>{E(title)}</title><style>{CSS}{overview_html.CSS}{class_view.CSS}{family_letter.CSS}{brief.CSS}{visuals.CSS}{goals.CSS}{picked.CSS}{survey.CSS}{stats.CSS}{courses.CSS}{applied.CSS}{board.CSS}{univdata.CSS}{univlook.CSS}{guides.CSS}{schedule.CSS}{design.CSS}{classbar.CSS}{saengtext.CSS}{PHONE_CSS}</style></head><body>
+<title>{E(title)}</title><style>{CSS}{overview_html.CSS}{class_view.CSS}{family_letter.CSS}{brief.CSS}{visuals.CSS}{goals.CSS}{picked.CSS}{survey.CSS}{stats.CSS}{courses.CSS}{applied.CSS}{board.CSS}{univdata.CSS}{univlook.CSS}{guides.CSS}{schedule.CSS}{design.CSS}{classbar.CSS}{saengtext.CSS}{talk.CSS}{PHONE_CSS}</style></head><body>
 <div class="top"><a class="brand" href="/">성적 상담실</a>{nav}{me or "<div class='me'><a href='/login'>선생님 로그인</a></div>"}</div>
 {HERE_JS if nav else ""}
 <div class="wrap">{back}{('<div class="crumb">' + crumb + '</div>') if crumb else ''}{bar}{body}{KEEP_JS if ' data-keep=' in body else ''}
@@ -299,7 +299,6 @@ def grade_chart(title, labels, groups, values, medians, sub=""):
 
 # ---------- 화면 ----------
 
-SHOW_FACTS = 8   # 눈에 띄는 점은 처음에 이만큼만 보이고 나머지는 '더 보기'로
 
 MIN_BAND_ITEMS = 5   # 난이도 구간의 문항이 이보다 적으면 정답률 숫자를 적지 않는다
 BAND_NAME = {"A": "A 쉬움", "B": "B", "C": "C", "D": "D", "E": "E 어려움"}
@@ -493,7 +492,7 @@ def opinions_html(con, user, pf, fs, y, sem, draft, tok, as_role):
 
     def link(yy, ss, k=None, sj=None, label=""):
         q = f"/student?uid={quote(uid)}&term={yy}-{ss}" + (f"&as={quote(k + ':' + (sj or ''))}" if k else "")
-        return f"<a href='{q}#records' style='margin-right:10px;{'font-weight:700' if label.startswith('★') else ''}'>{E(label.lstrip('★'))}</a>"
+        return f"<a href='{q}#opinion' style='margin-right:10px;{'font-weight:700' if label.startswith('★') else ''}'>{E(label.lstrip('★'))}</a>"
 
     terms = "".join(link(yy, ss, label=('★' if (yy, ss) == (y, sem) else '') + f"{yy}학년도 {ss}학기") for yy in years for ss in (1, 2))
     # 누적 의견 시간표
@@ -537,6 +536,7 @@ def opinions_html(con, user, pf, fs, y, sem, draft, tok, as_role):
 
 
 def counsels_html(con, uid, edit_id, draft, tok, can_write):
+    """(지난 상담 목록, 적는 칸)"""
     items = records.counsels(con, uid)
     editing = next((c for c in items if str(c["id"]) == str(edit_id)), None) if (edit_id and can_write) else None
     c = editing or {"day": records.date.today().isoformat(), "target": "학생", "method": "대면", "topic": "", "content": "", "agreed": "", "next_day": ""}
@@ -551,7 +551,7 @@ def counsels_html(con, uid, edit_id, draft, tok, can_write):
                 f"<label>방법<select name='method'>{_opt(records.METHODS, c['method'])}</select></label>"
                 f"<label>다음 확인일<input type='date' name='next_day' value='{E(c['next_day'] or '')}'></label></div>"
                 f"<label>주제<input type='text' name='topic' value='{E(c['topic'])}' maxlength='200' required placeholder='예: 2학기 기말 준비, 진로'></label>"
-                f"<label>내용<textarea name='content' rows='5' required>{E(c['content'])}</textarea></label>"
+                f"<label>내용<textarea id='ct' name='content' rows='7' required>{E(c['content'])}</textarea></label>"
                 f"<label>약속한 것<textarea name='agreed' rows='2' placeholder='예: 수학 쉬운 문항 다시 풀기 노트 매주 확인'>{E(c['agreed'])}</textarea></label>"
                 f"<div style='display:flex;gap:8px;justify-content:flex-end'>"
                 f"{('<a class=btn href=/student?uid=' + quote(uid) + '#records>고치기 취소</a>') if editing else ''}"
@@ -572,14 +572,16 @@ def counsels_html(con, uid, edit_id, draft, tok, can_write):
     deleted = [x for x in records.counsels(con, uid, include_deleted=True) if x["deleted"]] if can_write else []
     restore = "".join(f"<li class='info'>{E(d['day'])} · {E(d['topic'])} <form method='post' action='/counsel/restore' style='display:inline'>{tok}"
                       f"<input type='hidden' name='id' value='{d['id']}'><button class='linkbtn' type='submit'>되살리기</button></form></li>" for d in deleted)
-    return (f"<div class='card'><b>상담 기록</b> <span class='na'>· {len(items)}건</span>{form}"
-            f"<ul class='facts' style='margin-top:12px'>{lst or '<li class=info>아직 상담 기록이 없습니다.</li>'}</ul>"
-            + (f"<details><summary class='sub' style='cursor:pointer'>지운 기록 {len(deleted)}건</summary><ul class='facts'>{restore}</ul></details>" if deleted else "")
-            + "</div>")
+    lis = lst.split("<li class='info'>")[1:]
+    more = f"<details><summary class='sub'>그 전 상담 {len(lis) - 1}건</summary><ul class='facts'>{''.join('<li class=info>' + x for x in lis[1:])}</ul></details>" if len(lis) > 1 else ""
+    past = (f"<section class='tks'><div class='tkh'><h4>지난 상담 <span class='na'>· {len(items)}건</span></h4></div>"
+            + (f"<ul class='facts'><li class='info'>{lis[0]}</ul>{more}" if lis else "<p class='sub'>아직 상담 기록이 없습니다.</p>")
+            + (f"<details><summary class='sub'>지운 기록 {len(deleted)}건</summary><ul class='facts'>{restore}</ul></details>" if deleted else "") + "</section>")
+    return past, f"<div class='card tkf' id='cform'><b>상담 기록</b>{form}</div>"
 
 
-def records_html(con, user, pf, fs, term, msg, edit_id, draft=None, as_role=None):
-    """draft: 저장하지 못한 입력(쓴 내용이 사라지지 않게 다시 채워 넣는다)."""
+def records_html(con, user, pf, fs, term, edit_id, draft=None, as_role=None):
+    """draft: 저장하지 못한 입력(쓴 내용이 사라지지 않게 다시 채워 넣는다). → (의견 화면, 지난 상담, 상담 적는 칸)"""
     draft = draft or {}
     uid = pf["uid"]
     years = [e["year"] for e in pf["enrollments"]]
@@ -588,17 +590,17 @@ def records_html(con, user, pf, fs, term, msg, edit_id, draft=None, as_role=None
     if draft.get("_kind") == "opinion":
         y, sem = int(draft.get("year", y)), int(draft.get("semester", sem))
     tok = f"<input type='hidden' name='token' value='{E(user['csrf'])}'><input type='hidden' name='uid' value='{E(uid)}'>"
-    banner = f"<div class='notice'>{E(msg)}</div>" if msg else ""
     opinion = opinions_html(con, user, pf, fs, y, sem, draft, tok, as_role)
-    counsel = ""
+    past = form = None
     if accounts.can_see_counsels(con, user, uid):
-        counsel = counsels_html(con, uid, edit_id, draft, tok, accounts.can_write_counsels(con, user, uid))
+        past, form = counsels_html(con, uid, edit_id, draft, tok, accounts.can_write_counsels(con, user, uid))
     script = r"""<script>
 document.querySelectorAll('.ins').forEach(b => b.addEventListener('click', () => {
-  const t = document.getElementById('op'); const add = '· ' + b.dataset.text + '\n';
+  const t = document.getElementById(b.dataset.to || 'op'); if (!t) return; const add = '· ' + b.dataset.text + '\n';
   const s = t.selectionStart ?? t.value.length;
   t.value = t.value.slice(0, s) + (s && t.value[s - 1] !== '\n' ? '\n' : '') + add + t.value.slice(s);
-  t.focus();
+  t.dispatchEvent(new Event('input', {bubbles: true})); t.focus({preventScroll: true});
+  b.textContent = '넣음'; setTimeout(() => { b.textContent = '넣기'; }, 1500);
 }));
 document.querySelectorAll('form.confirm').forEach(f => f.addEventListener('submit', e => { if (!confirm(f.dataset.msg)) e.preventDefault(); }));
 let pinged = Date.now();   // 글을 쓰는 동안에는 5분에 한 번 알려 로그인이 끝나지 않게 한다
@@ -606,9 +608,8 @@ document.querySelectorAll('textarea').forEach(t => t.addEventListener('input', (
   if (Date.now() - pinged > 300000) { pinged = Date.now(); fetch('/ping').catch(() => {}); }
 }));
 </script>"""
-    return (banner + "<p class='sub'>여기 적는 내용은 학교 안 성적 저장 파일에만 저장되고, 누가 언제 썼는지 함께 남습니다. "
-            "학생·학부모용 출력에는 선생님이 고른 내용만 넣습니다.</p>"
-            f"<div class='grid'>{opinion}{counsel}</div>{script}")
+    note = "<p class='sub'>여기 적는 내용은 학교 안 성적 저장 파일에만 저장되고, 누가 언제 썼는지 함께 남습니다. 학생·학부모용 출력에는 선생님이 고른 내용만 넣습니다.</p>"
+    return note + opinion + script, past, form
 
 
 def hero(con, user=None):
@@ -674,6 +675,10 @@ def view_home(con, user):
     todo = forms.left(con) if user["is_admin"] else 0
     if todo:
         body += f"<div class='notice'><b>처음 설정</b>에서 꼭 할 일이 {todo}가지 남았습니다. <a href='/admin/setup'>처음 설정 열기</a></div>"
+    elif user["is_admin"]:
+        y, n = forms.year_left(con)
+        if n:
+            body += f"<div class='notice'><b>{y}학년도 새 학년 준비</b>에서 남은 일이 {n}가지 있습니다. <a href='/admin/newyear'>새 학년 준비 열기</a></div>"
     if not rows:
         msg = ("아직 저장된 자료가 없습니다. 먼저 명부와 통지표를 넣어 주세요." if not insights.classes(con) else
                "선생님께 맡겨진 학년이 아직 없습니다. 관리자(정보부장)에게 담임·교과·학년 배정을 요청해 주세요.")
@@ -797,26 +802,36 @@ def view_survey(con, y, g, c, user, members, result=None, form_only=None):
     return page(f"{g}학년 {c}반 학생 조사", survey.class_html(con, y, g, c, members, user["csrf"] if can else None, result), crumb + "학생 조사", user=user, bar=classbar.bar(y, g, c, "survey", True))
 
 
-def tabs_html(tabs, open_="prep", note=""):
-    """아래쪽 자세한 자료를 탭으로 묶는다(끝없이 내려가지 않게). 주소 끝 #이름 으로 탭을 바로 열 수 있다."""
-    bar = "".join(f"<button type='button' role='tab' data-tab='{k}' aria-selected='{str(k == open_).lower()}'>{E(t)}</button>"
-                  for k, t, _ in tabs)
-    panes = "".join(f"<section class='tabpane' id='{k}' role='tabpanel'{'' if k == open_ else ' hidden'}>{body}</section>"
-                    for k, _, body in tabs)
-    script = """<script>(function(){const bs=[...document.querySelectorAll('.tabbar button')];
-function go(k,scroll){if(!document.getElementById(k))return;bs.forEach(b=>b.setAttribute('aria-selected',b.dataset.tab===k));
+def tabs_html(groups, open_, note=""):
+    """학생 카드의 자료를 묶음 → 화면 두 줄로 고른다. groups: [(묶음, 작은 설명, [(이름, 제목, 내용)])]. 주소 끝 #이름 으로 바로 열 수 있다."""
+    groups = [(t, h, [x for x in xs if x]) for t, h, xs in groups]
+    groups = [(t, h, xs) for t, h, xs in groups if xs]
+    has = lambda xs: any(k == open_ for k, _, _ in xs)  # noqa: E731
+    top = "".join(f"<button type='button' data-group='{i}' aria-current='{str(has(xs)).lower()}'>{E(t)}<span>{E(h or ' · '.join(x[1] for x in xs))}</span></button>"
+                  for i, (t, h, xs) in enumerate(groups))
+    sub = "".join(f"<div class='tsub' role='tablist' aria-label='{E(t)}' data-of='{i}'{'' if has(xs) and len(xs) > 1 else ' hidden'}>"
+                  + "".join(f"<button type='button' role='tab' data-tab='{k}' aria-controls='{k}' aria-selected='{str(k == open_).lower()}'>{E(tt)}</button>" for k, tt, _ in xs) + "</div>"
+                  for i, (t, h, xs) in enumerate(groups))
+    panes = "".join(f"<section class='tabpane' id='{k}' role='tabpanel'{'' if k == open_ else ' hidden'}>{body}</section>" for _, _, xs in groups for k, _, body in xs)
+    script = """<script>(function(){const T=document.querySelector('.tabbar'),bs=[...T.querySelectorAll('[data-tab]')],gs=[...T.querySelectorAll('[data-group]')],last={};
+// 예전 주소(#prep)와, 상담 기록을 볼 수 없는 선생님이 연 #records도 맞는 화면으로 보낸다
+const real=k=>{k=k==='prep'?'records':k;return k==='records'&&!document.getElementById(k)?'opinion':k;};
+function go(k,scroll){k=real(k);const on=bs.find(b=>b.dataset.tab===k);if(!on)return;bs.forEach(b=>b.setAttribute('aria-selected',b===on));
+const s=on.parentNode,g=s.dataset.of;last[g]=k;gs.forEach(b=>b.setAttribute('aria-current',b.dataset.group===g));
+T.querySelectorAll('.tsub').forEach(x=>x.hidden=x!==s||x.children.length<2);
 document.querySelectorAll('.tabpane').forEach(p=>p.hidden=p.id!==k);hero(k);near(k);
-const on=bs.find(b=>b.dataset.tab===k);if(on&&on.scrollIntoView&&on.parentNode.scrollWidth>on.parentNode.clientWidth)on.parentNode.scrollLeft=on.offsetLeft-40;
-if(scroll)document.querySelector('.tabbar').scrollIntoView({block:'start'});}
-// 앞뒤 번호로 넘어가도 보던 탭이 그대로 열린다
+if(s.scrollWidth>s.clientWidth)s.scrollLeft=on.offsetLeft-40;if(scroll)T.scrollIntoView({block:'start'});}
+// 앞뒤 번호로 넘어가도 보던 화면이 그대로 열린다
 function near(k){document.querySelectorAll('a[data-nb]').forEach(a=>{a.href=a.href.split('#')[0]+(k==='sum'?'':'#'+k);});}
 const H=document.getElementById('hero'),M=document.getElementById('mini');let keep=false;
 function hero(k){if(!H||!M)return;const small=k!=='sum'&&!keep;H.hidden=small;M.hidden=!small;}
 if(M)M.querySelector('button').addEventListener('click',()=>{keep=true;H.hidden=false;M.hidden=true;});
-window.addEventListener('hashchange',()=>go(location.hash.slice(1),false));
-bs.forEach(b=>b.addEventListener('click',()=>{const n=document.querySelector('.goon');if(n)n.hidden=true;go(b.dataset.tab,false);history.replaceState(null,'','#'+b.dataset.tab);}));
-if(location.hash)go(location.hash.slice(1),true);else{const o=bs.find(b=>b.getAttribute('aria-selected')==='true');if(o){hero(o.dataset.tab);near(o.dataset.tab);}}})();</script>"""
-    return (f"<div class='tabbar' role='tablist' aria-label='자세한 자료'>{bar}</div>{note}{panes}{script}")
+function pick(k){const n=document.querySelector('.goon');if(n)n.hidden=true;const stuck=T.getBoundingClientRect().top<=0;go(k,stuck);history.replaceState(null,'','#'+k);}
+window.addEventListener('hashchange',()=>go(location.hash.slice(1),true));
+bs.forEach(b=>b.addEventListener('click',()=>pick(b.dataset.tab)));
+gs.forEach(b=>b.addEventListener('click',()=>pick(last[b.dataset.group]||T.querySelector('[data-of="'+b.dataset.group+'"] [data-tab]').dataset.tab)));
+const o=bs.find(b=>b.getAttribute('aria-selected')==='true');if(location.hash&&bs.some(b=>b.dataset.tab===real(location.hash.slice(1))))go(location.hash.slice(1),true);else if(o)go(o.dataset.tab,false);})();</script>"""
+    return f"<div class='tabbar'><div class='tgrp' role='group' aria-label='볼 자료 묶음'>{top}</div>{sub}</div>{note}{panes}{script}"
 
 
 def neighbors(con, uid, cur):
@@ -966,15 +981,6 @@ def view_student(con, uid, user, msg=None, term=None, edit_id=None, draft=None, 
         trs += f"<tr><td class='l'>{a}</td>{tds}</tr>"
     dg = diagnosis.diagnose(con, uid, ex)
     fs = insights.facts(ex, dg["facts"], dg["easy_loss_areas"])
-    tone_label = {"down": "살펴볼 것", "up": "잘한 점", "info": "참고"}
-    items = [f"<li class='{f['tone']}'><b>{tone_label[f['tone']]}</b>{E(f['text'])}</li>" for f in fs]
-    flist = "".join(items[:SHOW_FACTS]) or "<li class='info'>최근 시험에서 특별히 눈에 띄는 점이 없습니다.</li>"
-    if len(items) > SHOW_FACTS:
-        flist += (f"</ul><details><summary class='sub' style='cursor:pointer;margin-top:8px'>더 보기 ({len(items) - SHOW_FACTS}개)</summary>"
-                  f"<ul class='facts'>{''.join(items[SHOW_FACTS:])}")
-    qlist = "".join(f"<li class='info'>{E(q['text'])}" + ("<br>" + "<br>".join("· " + E(x) for x in q["lines"]) if q.get("lines") else "")
-                    + "</li>" for q in dg["questions"]) \
-        or "<li class='info'>특별히 확인할 점이 없습니다. 학생이 스스로 느끼는 어려움을 먼저 물어보세요.</li>"
     diag_html = "".join(diag_card(s) for s in dg["subjects"])
     ov = overview.build(con, uid, ex)
     cur = pf["enrollments"][-1]
@@ -990,10 +996,14 @@ def view_student(con, uid, user, msg=None, term=None, edit_id=None, draft=None, 
     gcards = goals.html_(goals.build(goals.load(con, uid), adm, urows, ov["mocks"]), uid, user["csrf"] if can_write else None, saved)
     pcard = picked_part(con, uid, user, adm, ov) + picked.SCRIPT
     surv, sv_ans, ap_tab, sg_tab = [], None, [], []
+    notes = sq = None
     if accounts.can_see_counsels(con, user, uid):
         sv_ans = next((v["a"] for v in survey.load(con, uid).values()), None)
+        notes = survey.hints(sv_ans, ov["mocks"]) if sv_ans else []
+        sg = saengtext.build(con, uid)
+        sq = sg["questions"] if sg else []
         sg_tab = [("saeng", "학생부", ("<div class='notice'>학생부 글을 지웠습니다.</div>" if saved == "sg0" else "")
-                   + saengtext.tab_html(saengtext.build(con, uid), uid, user["csrf"] if can_write or user["is_admin"] else None))]
+                   + saengtext.tab_html(sg, uid, user["csrf"] if can_write or user["is_admin"] else None))]
         ap_msg = {"a1": "지원을 더했습니다.", "a2": "결과를 저장했습니다.", "a0": "바뀐 내용이 없어 저장하지 않았습니다.", "a3": "지원을 지웠습니다. 아래 '지운 지원'에서 되살릴 수 있습니다.", "a4": "지원을 되살렸습니다."}.get(saved)
         ap_tab = [("applied", "지원 · 결과", applied.tab_html(con, uid, applied.entry_year(cur["year"], cur["grade"]), user["csrf"] if can_write else None, ap_msg, [n for n, _, _ in univdata.univs()] + ["육군사관학교", "해군사관학교", "공군사관학교"]))]
         surv = [("survey", "학생 조사", survey.tab_html(survey.load(con, uid), uid, cur, ov["mocks"], user["csrf"] if can_write else None,
@@ -1002,39 +1012,51 @@ def view_student(con, uid, user, msg=None, term=None, edit_id=None, draft=None, 
     # 저장한 바로 뒤에는 이어서 갈 곳을 보여 준다(같은 탭으로 다음 학생)
     goon = ""
     if saved in ("s1", "a1", "a2") or (msg or "").endswith("저장했습니다."):
-        goon = ("<div class='goon noprint'><b>✓ 저장했습니다</b>" + (f"<a class='btn sm' data-nb href='/student?uid={quote(nx['uid'])}'>다음 학생 · {nx['number']}번 {E(nx['name'])} →</a>" if nx else "<span>이 반의 마지막 번호입니다.</span>")
+        goon = (f"<div class='goon noprint'><b>✓ {E((msg or '저장했습니다').rstrip('.'))}</b>" + (f"<a class='btn sm' data-nb href='/student?uid={quote(nx['uid'])}'>다음 학생 · {nx['number']}번 {E(nx['name'])} →</a>" if nx else "<span>이 반의 마지막 번호입니다.</span>")
                 + (f"<a class='btn sm' href='/board?y={cur['year']}&g={cur['grade']}&c={cur['class']}'>상담 진행판</a>" if surv and accounts.can_view_class(user, cur["year"], cur["grade"], cur["class"]) else "") + "</div>")
+    # 상담: 볼 것과 적을 칸을 한 화면에. 상담 기록을 볼 수 없는 선생님(교과)은 확인할 것과 의견만 본다
+    opinion, past, cform = records_html(con, user, pf, fs, term, edit_id, draft, as_role)
+    target = f"<h3 style='margin-top:20px'>목표 잡기</h3><div class='two'>{visuals.goal(ov)}{visuals.leverage(ov)}</div>" if visuals.goal(ov) else ""
+    if past is None:
+        opinion = f"<div class='card' style='margin-bottom:14px'>{talk.prep_html(fs, dg['questions'], show_facts=False)}</div>{opinion}{target}"
+        talk_pane = ""
+    else:
+        talk_pane = ("<a class='btn sm tkgo' href='#cform' onclick=\"event.preventDefault();document.getElementById('cform').scrollIntoView({block:'start'})\">기록 칸으로 ↓</a>"
+                     f"<div class='tkw'><div class='card'>{past}{talk.prep_html(fs, dg['questions'], notes, sq, can_write)}</div>{cform}</div>{target}")
+    open_ = "sum"
+    if term or as_role or (draft or {}).get("_kind") == "opinion":
+        open_ = "opinion"
+    elif msg or edit_id or draft:
+        open_ = "records" if past is not None else "opinion"
+    banner = f"<div class='notice'>{E(msg)}</div>" if msg and not goon else ""
     hist = " → ".join(f"{e['year']} {e['hakbun']}" for e in pf["enrollments"])
     body = (f"<div style='display:flex;justify-content:space-between;align-items:flex-end;gap:12px;flex-wrap:wrap'><h1>{E(pf['name'])}</h1>"
             f"<div class='pn'>{pn}<a class='btn pri' href='/brief?uid={quote(uid)}'>상담 한 장</a><a class='btn' href='/letter?uid={quote(uid)}'>가정 통신문</a></div></div><p class='sub' style='margin-top:8px'>{cur['year']}학년도 {cur['grade']}학년 {cur['class']}반 {cur['number']}번 · "
             f"고유번호 {E(pf['uid'])} · 학번 이력 {E(hist)}</p>"
             f"<div id='hero'>{overview_html.verdict(ov)}{overview_html.kpis(ov)}{overview_html.top3(fs)}</div>{overview_html.mini(ov)}"
             + tabs_html([
+                ("성적", "", [
                 ("sum", "성적 한눈에", overview_html.body(ov)),
-                ("prep", "상담 준비",
-                 "<h3>눈에 띄는 점</h3><p class='sub'>자료로 확인되는 사실만 적었습니다. 원인은 자료로 알 수 없습니다.</p>"
-                 f"<div class='card'><ul class='facts'>{flist}</ul></div>"
-                 "<h3 style='margin-top:20px'>상담 때 확인할 것</h3><p class='sub'>자료만으로는 실수인지 개념 부족인지 단정할 수 없어, 학생과 함께 확인하는 방법을 적었습니다.</p>"
-                 f"<div class='card'><ul class='facts'>{qlist}</ul></div>"
-                 + (f"<h3 style='margin-top:20px'>목표 잡기</h3><div class='two'>{visuals.goal(ov)}{visuals.leverage(ov)}</div>" if visuals.goal(ov) else "")),
-                ("adm", "진학 참고", {"1": "<div class='notice'>희망 학과·메모와 관심 대학을 저장했습니다.</div>", "0": "<div class='notice'>바뀐 내용이 없어 저장하지 않았습니다.</div>"}.get(saved, "")
-                 + pcard + gcards + overview_html.admissions_html(adm, pr, kyo, al, utable, (tg["univs"] or [None])[0])),
-                ("course", "교과 이수", course),
-            ] + sg_tab + [
-                ("diag", "과목별 진단",
-                 "<p class='sub'><b>난이도별 정답률</b>: 통지표의 문항 정답률 구간(A 쉬움 … E 어려움)별로, 이 학생(●)과 <b>같은 점수대 학생들</b>(회색 눈금)을 비교합니다. "
-                 "쉬운 문항을 더 놓치면 실수 가능성, 어려운 문항에서 더 막히면 심화·응용 가능성입니다. "
-                 "<b>세부영역</b>: 최근 3회 전국 평균과 비교(주황 = 배점의 15% 이상 낮음, 초록 = 15% 이상 높음).</p>"
-                 f"<div class='grid'>{diag_html or '<div class=placeholder>문항 자료 없음</div>'}</div>"),
+                ("naesin", "내신 상세", naesin_html(con, uid, ex)),
                 ("mock", "모의고사",
                  "<p class='sub'>위쪽이 1등급입니다. 점 위의 숫자가 이 학생의 등급입니다. 영어·한국사는 절대평가, 나머지는 상대평가입니다.</p>"
                  "<div class='legend' style='margin-bottom:10px'><span><i style='color:var(--s1)'></i>이 학생</span><span><i style='color:var(--muted);border-top-style:dashed'></i>같은 학년 가운데 학생</span></div>"
                  f"<div class='grid'>{charts}</div>"
                  f"<div class='tablewrap' style='margin-top:12px'><table class='stick'><tr><th class='l'>영역</th>{head}</tr>{trs}</table></div>"),
-                ("naesin", "내신 상세", naesin_html(con, uid, ex)),
-            ] + surv + ap_tab + [
-                ("records", "의견 · 상담", records_html(con, user, pf, fs, term, msg, edit_id, draft, as_role)),
-            ], open_="records" if (msg or edit_id or draft or term or as_role) else "sum", note=goon))
+                ("diag", "과목별 진단",
+                 "<p class='sub'><b>난이도별 정답률</b>: 통지표의 문항 정답률 구간(A 쉬움 … E 어려움)별로, 이 학생(●)과 <b>같은 점수대 학생들</b>(회색 눈금)을 비교합니다. "
+                 "쉬운 문항을 더 놓치면 실수 가능성, 어려운 문항에서 더 막히면 심화·응용 가능성입니다. "
+                 "<b>세부영역</b>: 최근 3회 전국 평균과 비교(주황 = 배점의 15% 이상 낮음, 초록 = 15% 이상 높음).</p>"
+                 f"<div class='grid'>{diag_html or '<div class=placeholder>문항 자료 없음</div>'}</div>"),
+                ]),
+                ("학생부 · 조사", "", sg_tab + surv),
+                ("진학", "", [
+                ("adm", "진학 참고", {"1": "<div class='notice'>희망 학과·메모와 관심 대학을 저장했습니다.</div>", "0": "<div class='notice'>바뀐 내용이 없어 저장하지 않았습니다.</div>"}.get(saved, "")
+                 + pcard + gcards + overview_html.admissions_html(adm, pr, kyo, al, utable, (tg["univs"] or [None])[0])),
+                ("course", "교과 이수", course),
+                ] + ap_tab),
+                ("상담" if past is not None else "의견", "" if past is not None else "확인할 것 · 의견", ([("records", "상담 준비 · 기록", talk_pane)] if past is not None else []) + [("opinion", "의견", opinion)]),
+            ], open_=open_, note=banner + goon))
     if user["is_admin"]:
         body += f"<p class='sub' style='margin-top:24px'><a href='/admin/audit?uid={quote(uid)}'>이 학생 카드를 누가 열었는지 보기</a></p>"
     cls_link = (f"<a href='/class?y={cur['year']}&g={cur['grade']}&c={cur['class']}'>{cur['grade']}학년 {cur['class']}반</a>"
@@ -1046,7 +1068,7 @@ def view_student(con, uid, user, msg=None, term=None, edit_id=None, draft=None, 
 # ---------- 관리자 화면 ----------
 
 def _admin_tabs(cur):
-    tabs = [("/admin/setup", "처음 설정"), ("/admin", "선생님 계정"), ("/admin/roster", "명부 확인"), ("/admin/audit", "열람 기록")]
+    tabs = [("/admin/setup", "처음 설정"), ("/admin/newyear", "새 학년 준비"), ("/admin", "선생님 계정"), ("/admin/roster", "명부 확인"), ("/admin/audit", "열람 기록")]
     return "<p class='sub' style='margin:8px 0 16px'>" + " · ".join(
         f"<b>{t}</b>" if p == cur else f"<a href='{p}'>{t}</a>" for p, t in tabs) + "</p>"
 
@@ -1747,6 +1769,9 @@ def make_handler(db_path, sessions=None, demo=False):
                         out = view_admin(con, user, q.get("msg", ""))
                     elif u.path == "/admin/setup":
                         out = page("처음 설정", _admin_tabs("/admin/setup") + forms.setup_html(con), crumb="<a href='/'>처음</a> › 관리자 › 처음 설정", user=user)
+                    elif u.path == "/admin/newyear":
+                        y = int(q["y"]) if (q.get("y") or "").isdigit() else forms.new_year()
+                        out = page("새 학년 준비", _admin_tabs("/admin/newyear") + forms.year_html(con, y), crumb="<a href='/'>처음</a> › 관리자 › 새 학년 준비", user=user)
                     elif u.path == "/admin/audit":
                         out = view_audit(con, user, q)
                     elif u.path == "/admin/roster":
@@ -2196,7 +2221,7 @@ def make_handler(db_path, sessions=None, demo=False):
                 return
             if changed:
                 accounts.log(con, user["id"], path.strip("/").replace("/", "_"), uid=uid)
-            self._redirect(f"/student?uid={quote(uid)}&msg={quote(msg)}{extra}#records")
+            self._redirect(f"/student?uid={quote(uid)}&msg={quote(msg)}{extra}#{'opinion' if path == '/opinion' else 'records'}")
 
         def log_message(self, *a):  # 화면에 접속 기록을 남기지 않는다(열람 기록은 저장 파일의 audit 표에 남긴다)
             pass

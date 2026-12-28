@@ -136,7 +136,7 @@ def render(pf, ov, fs, dg, counsels, uni, targets, cards=(), notes=(), bare=Fals
              + (sec("학생 조사에서", "<ul class='cols'>" + "".join(f"<li>{_label(x)}</li>" for x in notes) + "</ul>", "survey") if notes else "")
              + sec("관심 전형" if cards else "관심 대학", uni_t)
              + "<div class='two'>" + sec("오늘 나눈 이야기", "<div class='blank'></div>") + sec("다음까지 약속", "<div class='blank'>다음 확인일 &nbsp;&nbsp;&nbsp;&nbsp;월 &nbsp;&nbsp;&nbsp;&nbsp;일</div>") + "</div>"
-             "<div class='foot'><span>선생님만 보는 종이입니다. 다 쓰면 파쇄해 주세요. 내용은 학생 카드 '의견 · 상담'에 옮겨 적으면 다음 상담 때 다시 나옵니다.</span></div></div>")
+             "<div class='foot'><span>선생님만 보는 종이입니다. 다 쓰면 파쇄해 주세요. 내용은 학생 카드 '상담'에 옮겨 적으면 다음 상담 때 다시 나옵니다.</span></div></div>")
     if bare:                       # 반 전체 인쇄: 종이만 돌려준다
         return paper.replace(" id='paper'", "", 1)
     opt = ("<label><input type='checkbox' id='nolast' checked> 지난 상담 내용 넣기</label>" if counsels is not None else "")

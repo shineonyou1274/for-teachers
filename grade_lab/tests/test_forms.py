@@ -66,6 +66,37 @@ class Forms(unittest.TestCase):
         self.assertTrue(keep.exists() and not old.exists())
 
 
+class NewYear(unittest.TestCase):
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory(ignore_cleanup_errors=True)
+        self.addCleanup(self.tmp.cleanup)
+        self.con = store.connect(Path(self.tmp.name) / "school.db")
+        self.addCleanup(self.con.close)
+        import accounts
+        accounts.ensure(self.con)
+
+    def state(self, y=2027):
+        return [s["state"] for s in forms.year_steps(self.con, y)]
+
+    def test_year(self):
+        d = forms.date
+        self.assertEqual([forms.new_year(d(2026, 10, 1)), forms.new_year(d(2026, 11, 1)), forms.new_year(d(2027, 2, 1)), forms.new_year(d(2027, 3, 2))], [2026, 2027, 2027, 2027])
+
+    def test_steps_follow_the_data(self):
+        self.assertEqual(forms.year_left(self.con, forms.date(2027, 2, 1))[1], 0)          # 처음 쓰는 학교에는 알리지 않는다
+        store.import_roster(self.con, 2026, [{"hakbun": "2101", "name": "가상일"}])
+        self.assertEqual(self.state(), ["todo", "look", "todo", "wait", "wait", "wait", "todo", "look"])
+        store.import_roster(self.con, 2027, [{"hakbun": "3201", "name": "가상일"}, {"hakbun": "3202", "name": "가상이"}])
+        st = forms.year_steps(self.con, 2027)
+        self.assertEqual([s["state"] for s in st][2:5], ["done", "todo", "todo"])          # 가상이는 작년 명부에 없다
+        self.assertIn("3-2", st[4]["have"])
+        self.con.execute("INSERT INTO users (login, name, pw_hash, created_at) VALUES ('a','가상교사','x','x')")
+        self.con.execute("INSERT INTO assignments (user_id, school_year, kind, grade, class) VALUES (1, 2027, '담임', 3, 2)")
+        self.assertEqual(self.state()[4:6], ["done", "done"])
+        self.assertGreater(forms.year_left(self.con, forms.date(2027, 3, 5))[1], 0)
+        self.assertEqual(forms.year_left(self.con, forms.date(2027, 6, 5))[1], 0)
+
+
 class Web(unittest.TestCase):
     setUpClass, tearDownClass = classmethod(test_records.Server.setUpClass.__func__), classmethod(test_records.Server.tearDownClass.__func__)
     raw, login_as = classmethod(test_records.Server.raw.__func__), classmethod(test_records.Server.login_as.__func__)
@@ -84,6 +115,12 @@ class Web(unittest.TestCase):
         for k in forms.FILES:
             self.assertIn(f"/form?k={k}", up)
         self.assertEqual(self.get(self.math, "/form?k=x")[0], 404)
+
+    def test_new_year_page(self):
+        h = self.get(self.boss, "/admin/newyear?y=2027")[1]
+        self.assertIn("2027학년도 새 학년 준비", h)
+        self.assertIn("앞의 일을 먼저", h)                    # 명부가 없으면 담임을 정할 수 없다
+        self.assertEqual(self.get(self.math, "/admin/newyear")[0], 403)
 
 
 if __name__ == "__main__":

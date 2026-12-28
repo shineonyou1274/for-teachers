@@ -48,7 +48,7 @@ class Flow(unittest.TestCase):
         # 권한 없는 선생님이 로그인하면 자기가 쓴 글만 돌려받고 학생 카드는 열리지 않는다
         st, html_, _, _ = self.raw("POST", "/login", dict(carry, login="pw2", password=PW))
         self.assertIn("길게 쓴", html_)
-        self.assertNotIn("의견 · 상담", html_)
+        self.assertNotIn("class='tabbar'", html_)
 
     def test_errors_are_korean_pages(self):
         st, html_, _ = self.get(self.hr, "/nowhere")

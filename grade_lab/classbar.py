@@ -32,6 +32,6 @@ CSS = """
 .tdl a{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:11px 14px;border:1px solid var(--line);border-radius:12px;color:var(--ink);text-decoration:none}
 .tdl a:hover{border-color:var(--ink-2)}.tdl small{color:var(--muted);font-size:12.5px;margin-left:6px}
 .goon{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:0 0 14px;padding:10px 14px;border-radius:12px;background:var(--good-soft);font-size:14px}
-.goon:not([hidden])~.tabpane{scroll-margin-top:142px}
-@media (max-width:640px){.goon:not([hidden])~.tabpane{scroll-margin-top:190px}.cbar{margin:8px -14px 14px;border-radius:0;padding:4px 10px}.cbar a{padding:7px 10px;font-size:13.5px}.cbar b{padding:0 8px}}
+.goon:not([hidden])~.tabpane{scroll-margin-top:200px}
+@media (max-width:640px){.goon:not([hidden])~.tabpane{scroll-margin-top:240px}.cbar{margin:8px -14px 14px;border-radius:0;padding:4px 10px}.cbar a{padding:7px 10px;font-size:13.5px}.cbar b{padding:0 8px}}
 """

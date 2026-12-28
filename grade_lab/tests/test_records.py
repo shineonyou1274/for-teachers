@@ -186,13 +186,29 @@ class Server(unittest.TestCase):
     def test_save_opinion_and_counsel(self):
         st, _, loc = self.post(self.hr, "/opinion", {"uid": self.uid, "year": 2026, "semester": 2, "kind": "담임", "subject": "", "text": "성실함"})
         self.assertEqual(st, 303)
-        self.assertIn("#records", loc)
+        self.assertIn("#opinion", loc)
         st, html_, _ = self.get(self.hr, loc.split("#")[0])
         self.assertIn("성실함", html_)
         self.assertIn("담임 의견을 저장했습니다", html_)
         st, _, _ = self.post(self.hr, "/counsel", dict(counsel_form(), uid=self.uid))
         self.assertEqual(st, 303)
         self.assertGreaterEqual(self.count("SELECT COUNT(*) FROM counsels WHERE author_id IS NOT NULL"), 1)
+
+    def test_talk_screen_has_prep_and_form_together(self):
+        h = self.get(self.hr, f"/student?uid={self.uid}")[1]
+        pane = h.split("id='records'")[1].split("<section class='tabpane'")[0]
+        for part in ("지난 상담", "상담 때 확인할 것", "눈에 띄는 점", "학생 조사에서", "학생부에서 물어볼 것", "id='ct'"):
+            self.assertIn(part, pane)
+        self.assertEqual(h.count("data-group="), 4)
+        import talk
+        fs = [{"tone": "down", "text": "영어 하락"}]
+        self.assertIn("data-to='ct' data-text='영어 하락'", talk.prep_html(fs, [], [], [], put=True))
+        self.assertNotIn("data-to", talk.prep_html(fs, [], [], []))          # 쓸 수 없는 선생님에게는 '넣기'가 없다
+        m = self.get(self.math, f"/student?uid={self.uid}")[1]         # 교과 선생님: 확인할 것과 의견만
+        self.assertNotIn("id='records'", m)
+        self.assertNotIn("학생 조사에서", m)
+        self.assertNotIn("data-to='ct'", m)
+        self.assertIn("상담 때 확인할 것", m)
 
     def test_subject_teacher_writes_subject_opinion_only(self):
         st, _, _ = self.post(self.math, "/opinion", {"uid": self.uid, "year": 2026, "semester": 2, "kind": "교과", "subject": "수학", "text": "풀이 과정이 꼼꼼함"})

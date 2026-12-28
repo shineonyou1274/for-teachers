@@ -127,7 +127,7 @@ def render(d, y, g, c, f="all", sort="") -> str:
             "<span><i class='bdsq now'></i>이번 달</span><span class='bdtick'><i class='on'>조</i>학생 조사</span><span class='bdtick'><i class='on'>대</i>관심 대학</span><span class='bdtick'><i class='on'>의</i>담임 의견</span></div>"
             f"<div class='card bd' style='padding:0;overflow-x:auto'><table><thead><tr><th>번호</th><th>이름</th><th>상담</th><th>학부모</th>"
             f"<th><span class='bdstrip hd'>{head}</span></th><th>마지막 상담</th><th>다음 확인일</th><th>챙길 것</th></tr></thead><tbody>{trs}</tbody></table></div>"
-            f"<p class='sub' style='margin-top:10px'>이름을 누르면 학생 카드의 '의견 · 상담' 탭으로 갑니다. 상담은 거기서 적습니다. "
+            f"<p class='sub' style='margin-top:10px'>이름을 누르면 학생 카드의 '상담' 화면으로 갑니다. 상담은 거기서 적습니다. "
             f"학생 조사 {d['survey']}/{n}명 · {d['sem']}학기 담임 의견 {d['opinion']}/{n}명.</p>")
 
 
