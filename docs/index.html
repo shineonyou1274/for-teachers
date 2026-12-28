@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>성적 상담실 · 고등학교 선생님을 위한 상담 준비 프로그램</title>
-<meta name="description" content="내신과 모의고사를 한 화면에서 보고 상담을 준비합니다. 학생 성적은 선생님 컴퓨터에만 저장됩니다.">
+<meta name="description" content="내신, 모의고사, 학생부를 한곳에 모아 보고 상담을 준비합니다. 학생 성적은 선생님 컴퓨터에만 저장됩니다.">
 <style>
 @font-face{font-family:"Serif KR";src:url("fonts/NotoSerifKR-Bold.subset.woff2") format("woff2");font-weight:700;font-display:swap}
 :root{color-scheme:light;--bg:#fbf8f6;--card:#fff;--ink:#18233a;--ink2:#4a5468;--muted:#667085;--line:#e6e0dc;--navy:#2f5bb0;--rose:#b83d69;--rose-bg:#f9ebf0;--navy-bg:#edf2fb}
@@ -51,10 +51,22 @@ dialog img{display:block;width:100%;height:auto}.bar{position:sticky;top:0;displ
 <main>
 <div class="in hero">
   <h1>엑셀과 PDF 사이를 오가던 성적 상담,<br>내 컴퓨터에서 한 번에</h1>
-  <p>내신과 모의고사 파일을 넣으면 반 전체와 학생 한 명의 흐름을 한 화면에서 볼 수 있습니다. 상담할 때 볼 종이와 가정통신문도 바로 인쇄합니다. 고등학교 담임·교과 선생님을 위한 무료 프로그램입니다.</p>
+  <p>내신, 모의고사, 학생부 파일을 넣으면 반 전체와 학생 한 명의 흐름을 볼 수 있습니다. 자료를 보면서 상담을 기록하고, 다음 상담 때 지난 약속을 다시 확인합니다. 고등학교 담임·교과 선생님을 위한 무료 프로그램입니다.</p>
   <div class="go"><a class="btn" href="https://github.com/shineonyou1274/for-teachers/archive/refs/heads/main.zip">지금 내려받기</a><a class="btn soft" href="#screens">가상 자료로 먼저 보기</a></div>
   <p class="small">윈도우 컴퓨터용입니다. 회원 가입은 필요 없습니다. 받은 뒤에는 <a href="#install">설치 세 걸음</a>을 따라 하세요.</p>
 </div>
+
+<section id="can"><div class="in">
+  <h2>무엇을 할 수 있나요</h2>
+  <ul class="safe">
+    <li><b>먼저 살펴볼 학생을 찾습니다</b><span>반 전체의 등급을 색으로 보여 주고, 살펴볼 학생을 까닭과 함께 알려 줍니다.</span></li>
+    <li><b>3년의 흐름을 잇습니다</b><span>학번이 바뀌어도 1학년 내신부터 최근 모의고사까지 한 학생의 기록으로 이어집니다.</span></li>
+    <li><b>학생부에서 물어볼 것을 찾습니다</b><span>이어지는 주제와 결과가 적히지 않은 계획을 찾아, 근거 문장과 함께 질문으로 보여 줍니다.</span></li>
+    <li><b>진학 자료를 바로 찾습니다</b><span>수능 최저 기준을 맞추는지 계산하고, 모집요강 PDF에서 찾는 낱말이 있는 쪽을 열어 줍니다.</span></li>
+    <li><b>상담을 기록하고 약속을 확인합니다</b><span>지난 약속이 다음 상담 화면 맨 위에 나옵니다. 지켰는지 표시해 두면 기록이 이어집니다.</span></li>
+    <li><b>필요한 것만 인쇄합니다</b><span>상담할 때 보는 A4 한 장과, 넣을 내용을 고르는 가정통신문을 만듭니다.</span></li>
+  </ul>
+</div></section>
 
 <section id="safe"><div class="in">
   <h2>학생 성적은 학교 밖으로 보내지 않습니다</h2>
@@ -72,6 +84,8 @@ dialog img{display:block;width:100%;height:auto}.bar{position:sticky;top:0;displ
   <div class="shots">
     <figure><button class="zoom" type="button"><img src="images/demo-class.webp" width="1600" height="1656" alt="가상 학생 반의 핵심 숫자, 반 성적 지도, 먼저 볼 학생 목록"></button><figcaption><b>반 성적 지도</b> · 먼저 살펴볼 학생을 까닭과 함께 보여 줍니다.</figcaption></figure>
     <figure><button class="zoom mid" type="button"><img src="images/demo-student.webp" width="1600" height="2494" loading="lazy" alt="가상 학생의 내신·모의고사 흐름 그래프와 교과별 학기별 성적표"></button><figcaption><b>학생 카드</b> · 내신과 모의고사의 흐름을 나란히 봅니다.</figcaption></figure>
+    <figure><button class="zoom" type="button"><img src="images/demo-talk.webp" width="1600" height="1250" loading="lazy" alt="왼쪽에 지난 약속과 확인할 것, 오른쪽에 상담 기록 칸이 있는 화면"></button><figcaption><b>상담 화면</b> · 왼쪽에서 자료를 보고 오른쪽에 바로 적습니다.</figcaption></figure>
+    <figure><button class="zoom" type="button"><img src="images/demo-saeng.webp" width="1600" height="1250" loading="lazy" alt="가상 학생부에서 찾은 이어지는 주제와 상담 질문"></button><figcaption><b>학생부</b> · 근거 문장이 붙은 상담 질문을 보여 줍니다.</figcaption></figure>
     <figure><button class="zoom" type="button"><img src="images/demo-brief.webp" width="1300" height="1803" loading="lazy" alt="선생님이 상담할 때 보는 A4 한 장"></button><figcaption><b>상담 한 장</b> · 살펴볼 것과 물어볼 것이 A4 한 장에 담깁니다.</figcaption></figure>
     <figure><button class="zoom" type="button"><img src="images/demo-letter.webp" width="1300" height="1803" loading="lazy" alt="가정으로 보내는 A4 가정통신문"></button><figcaption><b>가정통신문</b> · 넣을 내용을 골라 그 학생의 자료만 인쇄합니다.</figcaption></figure>
   </div>
@@ -80,7 +94,7 @@ dialog img{display:block;width:100%;height:auto}.bar{position:sticky;top:0;displ
 <section id="install"><div class="in">
   <h2>설치는 세 걸음</h2>
   <div class="note"><b>먼저 두 가지를 준비해 주세요</b>
-    ① <a href="https://www.python.org/downloads/">python.org</a>에서 ‘파이썬’을 받아 설치합니다. 이 프로그램을 움직이는 무료 도구입니다. 설치 첫 화면에서 <strong>Add python.exe to PATH</strong>를 꼭 체크하세요.<br>
+    ① <a href="https://www.python.org/downloads/">python.org</a>에서 무료 준비 프로그램(Python)을 받아 설치합니다. 설치 첫 화면에서 <strong>Add python.exe to PATH</strong>를 꼭 체크하세요.<br>
     ② 내려받은 압축 파일을 풉니다. 푸는 자리는 <a href="https://github.com/shineonyou1274/for-teachers/blob/main/%EC%84%A4%EC%B9%98%EC%95%88%EB%82%B4.md">설치 안내</a>에 적혀 있습니다.</div>
   <ol class="steps">
     <li><div><h3>처음 한 번 설치하기</h3><span class="file">1_처음_한번_설치.bat</span><p>두 번 누르면 필요한 것을 알아서 설치합니다. 처음 한 번만 하면 됩니다.</p></div></li>
@@ -88,6 +102,17 @@ dialog img{display:block;width:100%;height:auto}.bar{position:sticky;top:0;displ
     <li><div><h3>우리 반 상담 시작하기</h3><span class="file">5_성적상담실_열기.bat</span><p>처음에는 <span class="file">8_관리자_계정_만들기.bat</span>으로 내 계정을 먼저 만듭니다. 들어가면 ‘처음 설정’이 학교 이름, 명부, 내신, 모의고사 차례로 안내합니다.</p></div></li>
   </ol>
   <p class="lead">한 학교의 파일로 시험해 만들었습니다. 처음에는 <strong>한 반만 넣어</strong> 나이스 화면과 같은지 견주어 보세요.</p>
+</div></section>
+
+<section id="use"><div class="in">
+  <h2>이렇게 씁니다</h2>
+  <ol class="steps">
+    <li><div><h3>학년 초에 명부를 넣습니다</h3><p>새 명부를 넣고 선생님마다 맡은 반을 정합니다. 관리자의 ‘새 학년 준비’가 할 일을 차례로 알려 줍니다.</p></div></li>
+    <li><div><h3>시험이 끝나면 파일을 올립니다</h3><p>‘자료 올리기’에 나이스 파일이나 성적통지표 PDF를 끌어다 놓습니다. 큰 파일을 읽는 동안에는 다른 화면을 봐도 됩니다.</p></div></li>
+    <li><div><h3>상담 전에 학생을 누릅니다</h3><p>반 성적 지도에서 학생을 누르고 ‘상담’ 묶음을 엽니다. 종이가 편하면 ‘상담 한 장’을 인쇄합니다.</p></div></li>
+    <li><div><h3>이야기하면서 적습니다</h3><p>나눈 이야기와 약속, 다음 확인일을 적습니다. 왼쪽 내용은 ‘넣기’를 누르면 기록 칸에 들어갑니다.</p></div></li>
+    <li><div><h3>다음 상담 때 약속을 확인합니다</h3><p>맨 위에 나온 지난 약속을 묻고 ‘지킴’, ‘일부’, ‘못 지킴’ 가운데 하나를 누릅니다.</p></div></li>
+  </ol>
 </div></section>
 
 <section id="rules"><div class="in">
@@ -107,6 +132,8 @@ dialog img{display:block;width:100%;height:auto}.bar{position:sticky;top:0;displ
   <details><summary>어떤 파일을 넣을 수 있나요?</summary><div><ul>
     <li>모의고사: 전국연합 개인별 성적통지표 PDF</li><li>내신: 나이스 전과목 성적 일람표 엑셀, 학교생활기록부 PDF</li><li>학생부 글: 학교생활기록부 PDF를 반 전체 한 파일로 넣으면 세특·창체·행동특성을 학생마다 나누어 보여 줍니다</li><li>명부: 나이스 학교생활기록부 학년이력 PDF</li><li>그 밖에: 리로스쿨에서 받은 성적 엑셀</li></ul>
     통지표 PDF가 없으면 프로그램에서 빈 양식을 받아 적어 넣을 수 있습니다. 학교마다 파일 모양이 조금 다를 수 있습니다.</div></details>
+  <details><summary>파일 이름을 정해진 대로 지어야 하나요?</summary><div>대부분은 아무렇게나 지어도 됩니다. 두 가지만 맞춰 주세요. 모의고사 성적 엑셀에는 연도와 달을 넣고(예: 2027년 6월 모의고사.xlsx), 모집요강 PDF에는 대학, 학년도와 ‘모집요강’이라는 말을 넣습니다(예: 2028 부산대 수시 모집요강.pdf).</div></details>
+  <details><summary>새 판은 어떻게 받나요?</summary><div>프로그램을 끄고 <span class="file">0_업데이트.bat</span>을 두 번 누르면 됩니다. 압축 파일을 다시 받지 않아도 되고, 저장한 성적과 상담 기록은 그대로 남습니다.</div></details>
   <details><summary>실제 학생 데이터가 이 저장소에 들어 있나요?</summary><div>아니요. 연습용 가상 학생 40명과 시험용으로 지어낸 파일만 들어 있습니다. 이 페이지의 화면도 모두 가상 학생입니다.</div></details>
   <details><summary>오류나 궁금한 점은 어디서 보나요?</summary><div><a href="https://github.com/shineonyou1274/for-teachers/blob/main/%EC%84%B1%EC%A0%81%EC%83%81%EB%8B%B4%EC%8B%A4_%EC%8B%9C%EC%9E%91%ED%95%98%EA%B8%B0.md">성적상담실 시작하기</a>에 화면마다 쓰는 법과 자료 넣는 법이 있습니다. 설치가 잘되었는지는 <span class="file">7_프로그램_점검하기.bat</span>으로 볼 수 있습니다. 문제를 알릴 때는 학생 이름과 성적이 보이는 화면을 보내지 마세요.</div></details>
   </div>
