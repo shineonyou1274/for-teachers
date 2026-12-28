@@ -96,7 +96,7 @@ def render(pf, ov, fs, dg, counsels, uni, targets, cards=(), notes=(), bare=Fals
                 n = (date.fromisoformat(c["next_day"]) - today).days
                 due = f"<span class='bfp {'no' if n < 0 else 'gray'}'>확인일 {E(c['next_day'])} · {f'{-n}일 지남' if n < 0 else '오늘' if n == 0 else f'{n}일 남음'}</span>"
             last = (f"<div class='last'><div class='r'><b>{E(c['day'])} · {E(c['target'])} · {E(c['topic'])}</b>{due}</div>"
-                    + (f"약속: {E(c['agreed'])}" if c["agreed"] else "적어 둔 약속 없음") + "</div>")
+                    + (f"약속: {E(c['agreed'])} <span class='na' style='white-space:nowrap'>{'→ ' + c['kept'] if c['kept'] else '□ 지킴 □ 일부 □ 못 지킴'}</span>" if c["agreed"] else "적어 둔 약속 없음") + "</div>")
         else:
             last = "<p style='margin:0'>첫 상담입니다(저장된 상담 기록 없음).</p>"
         last = sec("지난 상담에서", last, "last", "bfr")

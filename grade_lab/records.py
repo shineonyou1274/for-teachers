@@ -3,7 +3,7 @@
 - 의견: 학생·학년도·학기마다. 담임 의견(반에 하나)과 교과 의견(과목·선생님마다)이 있다.
   고쳐 쓸 때마다 새 판으로 저장하고 이전 판은 지우지 않는다(이력). 누가 썼는지 남긴다.
   학년이 바뀌어도 그대로 남아, 다음 담임이 학생 카드에서 이어 본다(따로 넘기지 않는다).
-- 상담 기록: 날짜, 대상(학생/학부모/학생과 학부모), 방법(대면/전화/기타), 주제, 내용, 약속한 것, 다음 확인일.
+- 상담 기록: 날짜, 대상(학생/학부모/학생과 학부모), 방법(대면/전화/기타), 주제, 내용, 약속한 것(다음에 지켰는지 표시), 다음 확인일.
   지울 때는 바로 없애지 않고 '지운 것'으로 표시한다(실수로 지운 것을 되살릴 수 있게).
 """
 from __future__ import annotations
@@ -32,6 +32,7 @@ CREATE TABLE IF NOT EXISTS targets (          -- 관심 대학(담임이 상담�
 """
 TARGETS = ("학생", "학부모", "학생과 학부모")
 METHODS = ("대면", "전화", "기타")
+KEPT = ("지킴", "일부", "못 지킴")
 MAX_LEN = 5000
 
 
@@ -50,6 +51,8 @@ def ensure(con):
     _add_col(con, "opinions", "subject", "TEXT NOT NULL DEFAULT ''")
     _add_col(con, "opinions", "author_id", "INTEGER")
     _add_col(con, "counsels", "author_id", "INTEGER")
+    _add_col(con, "counsels", "kept", "TEXT NOT NULL DEFAULT ''")        # 약속을 지켰는지: 빈칸(확인 전)·KEPT
+    _add_col(con, "counsels", "kept_day", "TEXT")
     con.commit()
 
 
@@ -178,8 +181,9 @@ def save_counsel(con, uid, form: dict, counsel_id=None, author_id=None) -> int:
     if vals[6] and vals[6] < vals[0]:
         raise ValueError("다음 확인일이 상담한 날보다 앞섭니다")
     if counsel_id:
-        cur = con.execute("UPDATE counsels SET day=?, target=?, method=?, topic=?, content=?, agreed=?, next_day=?, updated_at=? "
-                          "WHERE id=? AND uid=? AND deleted=0", vals + (now(), int(counsel_id), uid))
+        cur = con.execute("UPDATE counsels SET day=?, target=?, method=?, topic=?, content=?, agreed=?, next_day=?, "
+                          "kept=CASE WHEN agreed=? THEN kept ELSE '' END, kept_day=CASE WHEN agreed=? THEN kept_day END, updated_at=? "
+                          "WHERE id=? AND uid=? AND deleted=0", vals + (vals[5], vals[5], now(), int(counsel_id), uid))
         if cur.rowcount != 1:
             raise ValueError("고칠 상담 기록을 찾지 못했습니다")
         con.commit()
@@ -198,10 +202,22 @@ def delete_counsel(con, uid, counsel_id, restore=False):
         raise ValueError("그 상담 기록을 찾지 못했습니다(이미 지웠거나 되살린 기록일 수 있습니다)")
 
 
+def mark_kept(con, uid, counsel_id, kept) -> dict:
+    """약속을 지켰는지 남긴다. 빈 글이면 '확인 전'으로 되돌린다. → 고친 상담 기록"""
+    if kept and kept not in KEPT:
+        raise ValueError("지킴·일부·못 지킴 가운데 골라 주세요")
+    cur = con.execute("UPDATE counsels SET kept=?, kept_day=?, updated_at=? WHERE id=? AND uid=? AND deleted=0 AND agreed<>''",
+                      (kept or "", date.today().isoformat() if kept else None, now(), int(counsel_id), uid))
+    con.commit()
+    if cur.rowcount != 1:
+        raise ValueError("그 약속을 찾지 못했습니다(지웠거나 고친 기록일 수 있습니다)")
+    return next(c for c in counsels(con, uid) if c["id"] == int(counsel_id))
+
+
 def counsels(con, uid, include_deleted=False):
-    rows = con.execute("SELECT id, day, target, method, topic, content, agreed, next_day, deleted, updated_at FROM counsels "
+    rows = con.execute("SELECT id, day, target, method, topic, content, agreed, next_day, deleted, updated_at, kept, kept_day FROM counsels "
                        "WHERE uid=? " + ("" if include_deleted else "AND deleted=0 ") + "ORDER BY day DESC, id DESC", (uid,))
-    keys = ("id", "day", "target", "method", "topic", "content", "agreed", "next_day", "deleted", "updated_at")
+    keys = ("id", "day", "target", "method", "topic", "content", "agreed", "next_day", "deleted", "updated_at", "kept", "kept_day")
     return [dict(zip(keys, r)) for r in rows]
 
 

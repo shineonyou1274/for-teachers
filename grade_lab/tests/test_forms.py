@@ -110,6 +110,7 @@ class Web(unittest.TestCase):
         self.assertNotIn("처음 설정", self.get(self.math, "/")[1])
         self.assertEqual(self.get(self.math, "/admin/setup")[0], 403)
         up = self.get(self.boss, "/upload")[1]
+        self.assertIn("2028 부산대 수시 모집요강.pdf", up)          # 파일 이름 안내
         for w in ("리로스쿨", "univ" + "_master", "지식" + "베이스"):
             self.assertNotIn(w, up)
         for k in forms.FILES:

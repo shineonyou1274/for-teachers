@@ -45,6 +45,7 @@ import univdata  # noqa: E402
 import univlook  # noqa: E402
 import insights  # noqa: E402
 import picked  # noqa: E402
+import promise  # noqa: E402
 import brief  # noqa: E402
 import visuals  # noqa: E402
 import naesin_view  # noqa: E402
@@ -65,6 +66,7 @@ import stats  # noqa: E402
 import store  # noqa: E402
 import survey  # noqa: E402
 import updater  # noqa: E402
+import upjob  # noqa: E402
 import uploads  # noqa: E402
 
 E = lambda s: html.escape("" if s is None else str(s))  # noqa: E731
@@ -238,7 +240,7 @@ def page(title, body, crumb="", user=None, bar=""):
             links.append(("/admin", "관리자"))
         nav = "<nav class='nav'>" + "".join(f"<a href='{h}'>{t}</a>" for h, t in links) + "</nav>" + (
             "<form class='find' method='get' action='/find' role='search'><input type='text' name='q' placeholder='학생 이름·학번' aria-label='학생 이름이나 학번으로 찾기'></form>")
-        me = (f"<div class='me'><span>{E(user['name'])} 선생님</span><a href='/password'>비밀번호</a>"
+        me = (f"<div class='me'><span>{E(user['name'])} 선생님</span>{upjob.chip(user)}<a href='/password'>비밀번호</a>"
               f"<form method='post' action='/logout' style='display:inline'><input type='hidden' name='token' value='{E(user['csrf'])}'>"
               "<button class='linkbtn' type='submit'>로그아웃</button></form></div>")
     # 첫 화면이 아니면 '이전'과 '처음'을 늘 같은 자리에 둔다(브라우저의 뒤로 가기 대신). 이전 화면이 없으면 처음으로 간다.
@@ -247,7 +249,7 @@ def page(title, body, crumb="", user=None, bar=""):
             "document.getElementById('backbar').hidden=false;document.getElementById('goback').addEventListener('click',function(){"
             "if(history.length>1&&document.referrer.indexOf(location.origin)===0)history.back();else location.href='/';});})();</script>")
     return f"""<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>{E(title)}</title><style>{CSS}{overview_html.CSS}{class_view.CSS}{family_letter.CSS}{brief.CSS}{visuals.CSS}{goals.CSS}{picked.CSS}{survey.CSS}{stats.CSS}{courses.CSS}{applied.CSS}{board.CSS}{univdata.CSS}{univlook.CSS}{guides.CSS}{schedule.CSS}{design.CSS}{classbar.CSS}{saengtext.CSS}{talk.CSS}{PHONE_CSS}</style></head><body>
+<title>{E(title)}</title><style>{CSS}{overview_html.CSS}{class_view.CSS}{family_letter.CSS}{brief.CSS}{visuals.CSS}{goals.CSS}{picked.CSS}{survey.CSS}{stats.CSS}{courses.CSS}{applied.CSS}{board.CSS}{univdata.CSS}{univlook.CSS}{guides.CSS}{schedule.CSS}{design.CSS}{upjob.CSS}{classbar.CSS}{saengtext.CSS}{talk.CSS}{promise.CSS}{PHONE_CSS}</style></head><body>
 <div class="top"><a class="brand" href="/">성적 상담실</a>{nav}{me or "<div class='me'><a href='/login'>선생님 로그인</a></div>"}</div>
 {HERE_JS if nav else ""}
 <div class="wrap">{back}{('<div class="crumb">' + crumb + '</div>') if crumb else ''}{bar}{body}{KEEP_JS if ' data-keep=' in body else ''}
@@ -535,7 +537,7 @@ def opinions_html(con, user, pf, fs, y, sem, draft, tok, as_role):
             f"<ul class='facts'>{hist}</ul></details></div>")
 
 
-def counsels_html(con, uid, edit_id, draft, tok, can_write):
+def counsels_html(con, uid, edit_id, draft, tok, can_write, user_token=""):
     """(지난 상담 목록, 적는 칸)"""
     items = records.counsels(con, uid)
     editing = next((c for c in items if str(c["id"]) == str(edit_id)), None) if (edit_id and can_write) else None
@@ -566,7 +568,7 @@ def counsels_html(con, uid, edit_id, draft, tok, can_write):
         lst += (f"<li class='info'><div style='display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap'>"
                 f"<b>{E(it['day'])} · {E(it['target'])} · {E(it['method'])} · {E(it['topic'])}</b>{tools}</div>"
                 f"<div style='white-space:pre-wrap;margin-top:4px'>{E(it['content'])}</div>"
-                + (f"<div style='margin-top:4px'><b>약속한 것</b> <span style='white-space:pre-wrap'>{E(it['agreed'])}</span></div>" if it["agreed"] else "")
+                + (f"<div style='margin-top:4px'><b>약속한 것</b> {promise.tag(it)} <span style='white-space:pre-wrap'>{E(it['agreed'])}</span></div>" if it["agreed"] else "")
                 + (f"<div class='na' style='margin-top:2px'>다음 확인일 {E(it['next_day'])}</div>" if it["next_day"] else "")
                 + "</li>")
     deleted = [x for x in records.counsels(con, uid, include_deleted=True) if x["deleted"]] if can_write else []
@@ -574,7 +576,7 @@ def counsels_html(con, uid, edit_id, draft, tok, can_write):
                       f"<input type='hidden' name='id' value='{d['id']}'><button class='linkbtn' type='submit'>되살리기</button></form></li>" for d in deleted)
     lis = lst.split("<li class='info'>")[1:]
     more = f"<details><summary class='sub'>그 전 상담 {len(lis) - 1}건</summary><ul class='facts'>{''.join('<li class=info>' + x for x in lis[1:])}</ul></details>" if len(lis) > 1 else ""
-    past = (f"<section class='tks'><div class='tkh'><h4>지난 상담 <span class='na'>· {len(items)}건</span></h4></div>"
+    past = (promise.section(items, uid, user_token if can_write else "") + f"<section class='tks'><div class='tkh'><h4>지난 상담 <span class='na'>· {len(items)}건</span></h4></div>"
             + (f"<ul class='facts'><li class='info'>{lis[0]}</ul>{more}" if lis else "<p class='sub'>아직 상담 기록이 없습니다.</p>")
             + (f"<details><summary class='sub'>지운 기록 {len(deleted)}건</summary><ul class='facts'>{restore}</ul></details>" if deleted else "") + "</section>")
     return past, f"<div class='card tkf' id='cform'><b>상담 기록</b>{form}</div>"
@@ -593,7 +595,7 @@ def records_html(con, user, pf, fs, term, edit_id, draft=None, as_role=None):
     opinion = opinions_html(con, user, pf, fs, y, sem, draft, tok, as_role)
     past = form = None
     if accounts.can_see_counsels(con, user, uid):
-        past, form = counsels_html(con, uid, edit_id, draft, tok, accounts.can_write_counsels(con, user, uid))
+        past, form = counsels_html(con, uid, edit_id, draft, tok, accounts.can_write_counsels(con, user, uid), user["csrf"])
     script = r"""<script>
 document.querySelectorAll('.ins').forEach(b => b.addEventListener('click', () => {
   const t = document.getElementById(b.dataset.to || 'op'); if (!t) return; const add = '· ' + b.dataset.text + '\n';
@@ -609,7 +611,7 @@ document.querySelectorAll('textarea').forEach(t => t.addEventListener('input', (
 }));
 </script>"""
     note = "<p class='sub'>여기 적는 내용은 학교 안 성적 저장 파일에만 저장되고, 누가 언제 썼는지 함께 남습니다. 학생·학부모용 출력에는 선생님이 고른 내용만 넣습니다.</p>"
-    return note + opinion + script, past, form
+    return note + opinion + script + (promise.JS if past else ""), past, form
 
 
 def hero(con, user=None):
@@ -773,7 +775,8 @@ def view_board(con, user, y, g, c, f="all", sort=""):
     if not ms:
         return None
     base = f"y={y}&g={g}&c={c}"
-    return page(f"{g}학년 {c}반 상담 진행판", board.render(board.build(con, ms, y), y, g, c, f, sort if sort == "old" else ""),
+    return page(f"{g}학년 {c}반 상담 진행판", board.render(board.build(con, ms, y), y, g, c, f, sort if sort == "old" else "",
+                                                                      user["csrf"] if any(accounts.can_write_counsels(con, user, m["uid"]) for m in ms) else ""),
                 crumb=f"<a href='/classes'>반 고르기</a> › <a href='/class?{base}'>{y}학년도 {g}학년 {c}반</a> › 상담 진행판", user=user, bar=classbar.bar(y, g, c, "board", True))
 
 
@@ -1392,7 +1395,7 @@ def upload_slots(con):
               f"대학 {len({r['univ'] for r in recs})}곳 · 모집단위 {len(recs)}줄" if recs else None, last("학과별 권장과목")),
              ("선배 대입 기록", "졸업생의 지원과 결과를 양식에 정리한 엑셀(이름 없이). <a href='/form?k=alumni'>빈 양식 받기</a>", "학생 카드 '진학 참고' 탭",
               f"지원 {len(al)}건" if al else None, last("선배 대입 기록")),
-             ("모집요강 PDF", "대학 입학처에서 받은 모집요강·시행계획 PDF 그대로. 여러 대학을 한꺼번에(모두 합쳐 " + str(uploads.MAX_BYTES // (1024 * 1024)) + "MB까지)", "위쪽 '대학 자료' → <a href='/guides'>모집요강</a>",
+             ("모집요강 PDF", "대학 입학처에서 받은 모집요강·시행계획 PDF 그대로. 대학마다 모양이 달라도 됩니다. 파일 이름에 대학, 학년도, '모집요강'을 넣어 주세요. 여러 대학을 한꺼번에(모두 합쳐 " + str(uploads.MAX_BYTES // (1024 * 1024)) + "MB까지)", "위쪽 '대학 자료' → <a href='/guides'>모집요강</a>",
               f"대학 {len({x['univ'] for x in gd if x['univ']})}곳 · 파일 {len(gd)}개" if gd else None, last("모집요강")),
              ("대입 자료(견주기 표)", "대학 모집요강·시행계획 내용을 양식에 정리한 엑셀(<a href='/form?k=univ'>빈 양식 받기</a>), 또는 단원별 글로 정리한 묶음(.zip)을 풀지 않고 그대로", "위쪽 '대학 자료', 학생 카드 '진학 참고' 탭",
               f"대학 {ud['univs']}곳 · {ud['rows']}줄" if ud["rows"] else None, last("대입 자료"))]
@@ -1490,9 +1493,12 @@ def view_upload(user, results=None, con=None):
             "<div class='card'><b>무엇을 올리나요?</b><ul class='facts prose' style='margin-top:8px'>"
             "<li class='info'><b>모의고사</b> 학교로 온 <b>개인별 성적통지표 PDF</b>(반별 파일 그대로). 문항별 정오와 세부영역까지 읽습니다.</li>"
             "<li class='info'><b>학생부</b> 나이스 <b>학교생활기록부 PDF</b>(한 명씩이 아니라 반 전체를 한 파일로). <b>교과 성적</b>과 <b>세특·창체·행동특성 글</b>을 학생마다 나누어 저장하고, "
-            "주민등록번호·주소·가족·출결·수상·봉사 실적은 저장하지 않습니다. 글은 담임·학년부장·관리자만 봅니다. 한 반(30명쯤)을 읽는 데 2~3분 걸리니 한 번에 한 반씩 올려 주세요. 학기 성적은 일람표 계산값보다 학생부 값을 먼저 씁니다.</li>"
+            "주민등록번호·주소·가족·출결·수상·봉사 실적은 저장하지 않습니다. 글은 담임·학년부장·관리자만 봅니다. 한 반(30명쯤)은 1~5분쯤 걸립니다. 읽는 동안 다른 화면을 봐도 됩니다. 학기 성적은 일람표 계산값보다 학생부 값을 먼저 씁니다.</li>"
             "<li class='info'><b>내신</b> 나이스 <b>전과목 성적 일람표 엑셀</b>(지필 회차별 또는 학기말). 석차등급을 학년 수강자 안에서 계산하므로 <b>학년 전체</b> 파일을 올려 주세요.</li>"
             "<li class='info'><b>모의고사 양식</b> 통지표 PDF가 없을 때 씁니다. <a href='/form?k=mock'>빈 양식</a>에 원점수·표준점수·백분위·등급을 적어 올리세요. 문항별 진단은 통지표 PDF가 있어야 나옵니다.</li>"
+            "<li class='info'><b>파일 이름</b> 내용을 보고 알아보므로 아무렇게나 지어도 됩니다. 두 가지만 이름을 맞춰 주세요. "
+            "<b>모의고사 성적 엑셀</b>은 연도와 달을 넣습니다(예: 2027년 6월 모의고사.xlsx). "
+            "<b>모집요강 PDF</b>는 대학, 학년도와 함께 '모집요강'이라는 말을 넣습니다(예: 2028 부산대 수시 모집요강.pdf). 표지가 그림이면 이름을 보고 알아봅니다.</li>"
             "<li class='info'><b>구글 시트</b> '파일 → 다운로드 → Microsoft Excel(.xlsx)'로 받은 파일을 올리면 됩니다.</li>"
             + ("<li class='info'><b>명부</b> 나이스 <b>'학교생활기록부 학년이력' PDF</b>(반마다 한 파일, 여러 개 한꺼번에). 지난 학년 반·번호가 있어 학생이 정확히 이어집니다. 담임 이름은 저장하지 않습니다. 학번·이름 CSV도 됩니다(관리자).</li>"
                "<li class='info'><b>참고 자료</b> 학사일정, 선배 대입 기록, 학과별 권장과목, 대입 자료는 아래 표를 보고 양식을 받아 올립니다(관리자).</li>" if user["is_admin"] else "")
@@ -1508,7 +1514,7 @@ def view_upload(user, results=None, con=None):
             "p.textContent='먼저 파일을 고르거나 끌어다 놓으세요. (결과 화면이 나온 뒤에는 파일을 다시 골라야 합니다)';p.style.color='var(--accent)';"
             "d.style.borderColor='var(--accent)';return;}const mb=[...f.files].reduce((a,x)=>a+x.size,0);if(mb>" + str(uploads.MAX_BYTES - 200_000) + "){e.preventDefault();"
             "p.textContent='고른 파일을 합친 크기가 " + str(uploads.MAX_BYTES // (1024 * 1024)) + "MB를 넘습니다. 몇 개씩 나눠 올려 주세요.';p.style.color='var(--accent)';return;}"
-            "const b=document.getElementById('go');b.textContent='읽는 중… (학생부 한 반은 2~3분) 창을 닫지 마세요';b.disabled=true;});})();</script>")
+            "const b=document.getElementById('go');b.textContent='보내는 중…';b.disabled=true;});})();</script>")
     return page("자료 올리기", body, crumb="<a href='/classes'>반 고르기</a> › 자료 올리기", user=user)
 
 
@@ -1639,10 +1645,10 @@ def make_handler(db_path, sessions=None, demo=False):
             u["csrf"] = s["csrf"]
             return u
 
-        def _send(self, out, status=200, cookie=None):
+        def _send(self, out, status=200, cookie=None, ctype="text/html; charset=utf-8"):
             data = out.encode("utf-8")
             self.send_response(status)
-            self.send_header("Content-Type", "text/html; charset=utf-8")
+            self.send_header("Content-Type", ctype)
             self.send_header("Content-Length", str(len(data)))
             for k, v in {**SECURITY_HEADERS, **cloud_headers()}.items():
                 self.send_header(k, v)
@@ -1829,6 +1835,19 @@ def make_handler(db_path, sessions=None, demo=False):
                     out = view_find(con, user, q.get("q", ""))
                 elif u.path == "/upload":
                     out = view_upload(user, con=con) if uploads.can_upload(user) else None
+                elif u.path == "/upload/status":
+                    self._send(json.dumps(upjob.status(user)), ctype="application/json; charset=utf-8")
+                    return
+                elif u.path == "/upload/now":
+                    job = upjob.of(user)
+                    if not job:
+                        self._redirect("/upload")
+                        return
+                    if job.state == "끝":
+                        job.seen = True
+                        out = view_upload(user, job.results, con)
+                    else:
+                        out = page("자료를 읽는 중", upjob.wait_html(job), crumb="<a href='/upload'>자료 올리기</a> › 읽는 중", user=user)
                 elif u.path == "/":
                     out = view_home(con, user)
                 elif u.path == "/schedule":
@@ -2028,7 +2047,16 @@ def make_handler(db_path, sessions=None, demo=False):
                             "파일을 고르지 않았거나 내용이 비어 있습니다. 파일을 폴더(바탕화면 등)에 먼저 저장한 뒤 "
                             "'파일 고르기'로 다시 골라 올려 주세요. 결과 화면이 나온 뒤에는 파일을 다시 골라야 합니다."]}]))
                         return
-                    self._send(view_upload(user, uploads.handle(con, db_path, user, form, files), con))
+                    job = upjob.start(db_path, user, form, files)
+                    if not job:
+                        self._send(view_upload(user, [{"name": "", "ok": False, "title": "앞에 올린 파일을 아직 읽고 있습니다", "summary": "", "held": [],
+                                                       "problems": ["다 읽은 뒤에 다시 올려 주세요. 이번에 고른 파일은 넣지 않았습니다. 위쪽 '자료 읽는 중'을 누르면 어디까지 읽었는지 보입니다."]}], con), 409)
+                        return
+                    if job.over.wait(upjob.WAIT):        # 금방 끝나는 파일은 바로 결과를 보인다
+                        job.seen = True
+                        self._send(view_upload(user, job.results, con))
+                    else:
+                        self._redirect("/upload/now")
                     return
                 if u.path == "/applied/upload":
                     try:
@@ -2124,8 +2152,8 @@ def make_handler(db_path, sessions=None, demo=False):
             except ValueError:
                 self.send_error(400, "Bad Request", "학년도·학기가 잘못되었습니다.")
                 return
-            if path in ("/counsel/delete", "/counsel/restore") and not (form.get("id") or "").isdigit():
-                self.send_error(400, "Bad Request", "지울 기록을 찾지 못했습니다.")
+            if path in ("/counsel/delete", "/counsel/restore", "/counsel/kept") and not (form.get("id") or "").isdigit():
+                self.send_error(400, "Bad Request", "그 기록을 찾지 못했습니다.")
                 return
             try:
                 if path == "/opinion":
@@ -2194,6 +2222,16 @@ def make_handler(db_path, sessions=None, demo=False):
                     accounts.log(con, user["id"], "saeng_delete", uid=uid)
                     self._redirect(f"/student?uid={quote(uid)}&saved=sg0#saeng")
                     return
+                elif path == "/counsel/kept":
+                    if not accounts.can_write_counsels(con, user, uid):
+                        self._refuse(con, user, path, uid)
+                        return
+                    c = records.mark_kept(con, uid, form.get("id"), form.get("kept", ""))
+                    msg = "약속을 확인했습니다." if c["kept"] else "약속을 확인 전으로 되돌렸습니다."
+                    if form.get("quick"):              # 적던 상담 기록이 사라지지 않게 그 줄만 바꾼다
+                        accounts.log(con, user["id"], "counsel_kept", uid=uid)
+                        self._send(promise.item(c, uid, user["csrf"]))
+                        return
                 elif path in ("/counsel", "/counsel/delete", "/counsel/restore"):
                     if not accounts.can_write_counsels(con, user, uid):
                         self._refuse(con, user, path, uid)

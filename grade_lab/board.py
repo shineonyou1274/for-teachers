@@ -1,6 +1,6 @@
 """반 상담 진행판. 누구를 만났고 누구를 아직 못 만났는지 반 전체를 한 장으로 본다.
 
-- 상담 기록(records.counsels)에서 날짜·대상·다음 확인일만 읽는다. 상담 내용은 이 화면에 싣지 않는다.
+- 상담 기록(records.counsels)에서 날짜·대상·다음 확인일만 읽는다. 상담 내용은 이 화면에 싣지 않는다('확인할 약속'을 눌렀을 때만 약속 글을 보인다).
 - 학년도(3월~이듬해 2월) 안의 상담만 센다.
 - 볼 수 있는 사람: 상담 기록을 볼 수 있는 사람(지금 담임·학년부장·관리자). 부르는 쪽에서 학생을 걸러서 넘긴다.
 """
@@ -9,12 +9,13 @@ from __future__ import annotations
 import html
 from datetime import date
 
+import promise
 import records
 
 E = html.escape
 MONTHS = (3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 1, 2)
 LONG = 30          # 이만큼(일) 넘게 못 만나면 '오래됨'
-FILTERS = (("all", "모두"), ("none", "아직 못 만남"), ("due", "확인일 지남"), ("long", f"{LONG}일 넘음"))
+FILTERS = (("all", "모두"), ("none", "아직 못 만남"), ("due", "확인일 지남"), ("long", f"{LONG}일 넘음"), ("promise", "확인할 약속"))
 
 
 def build(con, members, y, today: date | None = None) -> dict:
@@ -40,6 +41,7 @@ def build(con, members, y, today: date | None = None) -> dict:
             "next": nxt, "left": left,
             "survey": bool(con.execute("SELECT 1 FROM surveys WHERE uid=? AND school_year=?", (m["uid"], y)).fetchone()),
             "opinion": bool(records.latest_opinion(con, m["uid"], y, sem)),
+            "promises": [c for c in records.counsels(con, m["uid"]) if lo <= c["day"] < hi and promise.is_open(c, d)],
             "target": bool((records.targets(con, m["uid"]) or {}).get("univs")),
         })
     n = len(rows)
@@ -48,7 +50,7 @@ def build(con, members, y, today: date | None = None) -> dict:
             "due": sum(1 for r in rows if r["left"] is not None and r["left"] < 0),
             "long": sum(1 for r in rows if r["n"] and r["since"] > LONG),
             "survey": sum(1 for r in rows if r["survey"]), "opinion": sum(1 for r in rows if r["opinion"]),
-            "total": sum(r["n"] for r in rows)}
+            "promise": sum(1 for r in rows if r["promises"]), "total": sum(r["n"] for r in rows)}
 
 
 def _keep(r, f):
@@ -58,6 +60,8 @@ def _keep(r, f):
         return r["left"] is not None and r["left"] < 0
     if f == "long":
         return r["n"] > 0 and r["since"] > LONG
+    if f == "promise":
+        return bool(r["promises"])
     return True
 
 
@@ -77,7 +81,7 @@ def _strip(r, this_month):
     return f"<span class='bdstrip'>{cells}</span>"
 
 
-def render(d, y, g, c, f="all", sort="") -> str:
+def render(d, y, g, c, f="all", sort="", token="") -> str:
     q = f"y={y}&g={g}&c={c}"
     n = d["n"]
     f = f if f in dict(FILTERS) else "all"
@@ -87,7 +91,7 @@ def render(d, y, g, c, f="all", sort="") -> str:
         f"<div><b>{d['parent']}<small>/{n}명</small></b><span>학부모와 상담한 학생</span>{_bar(d['parent'], n)}</div>"
         f"<div><b>{d['due']}<small>명</small></b><span>다음 확인일이 지난 학생</span>{_bar(d['due'], n, 'warn')}</div>"
         f"<div><b>{d['total']}<small>번</small></b><span>올해 상담 기록</span></div>")
-    counts = {"all": n, "none": n - d["met"], "due": d["due"], "long": d["long"]}
+    counts = {"all": n, "none": n - d["met"], "due": d["due"], "long": d["long"], "promise": d["promise"]}
     chips = "".join(f"<a class='bdchip{' on' if k == f else ''}' href='/board?{q}&f={k}{'&sort=' + sort if sort else ''}'>{t} <b>{counts[k]}</b></a>" for k, t in FILTERS)
     order = (f"<a class='bdchip{'' if sort else ' on'}' href='/board?{q}&f={f}'>번호순</a>"
              f"<a class='bdchip{' on' if sort == 'old' else ''}' href='/board?{q}&f={f}&sort=old'>오래 못 만난 순</a>")
@@ -117,6 +121,8 @@ def render(d, y, g, c, f="all", sort="") -> str:
         trs += (f"<tr><td class='num'>{m['number']}</td><td><a href='/student?uid={E(m['uid'])}#records'><b>{E(m['name'])}</b></a></td>"
                 f"<td class='num'>{r['n'] or '—'}</td><td class='num'>{r['parent'] or '—'}</td><td>{_strip(r, d['this_month'])}</td>"
                 f"<td>{last}</td><td>{nxt}</td><td><span class='bdtick'>{ticks}</span></td></tr>")
+    if f == "promise":
+        return _promises(rows, y, g, c, tiles, chips, order, token)
     if not trs:
         trs = "<tr><td colspan='8' class='na' style='text-align:center;padding:18px'>여기에 해당하는 학생이 없습니다.</td></tr>"
     return (f"<h1>{g}학년 {c}반 상담 진행판</h1><p class='sub'>{y}학년도(3월~이듬해 2월)의 상담 기록을 모았습니다. 상담 내용은 싣지 않습니다. "
@@ -129,6 +135,17 @@ def render(d, y, g, c, f="all", sort="") -> str:
             f"<th><span class='bdstrip hd'>{head}</span></th><th>마지막 상담</th><th>다음 확인일</th><th>챙길 것</th></tr></thead><tbody>{trs}</tbody></table></div>"
             f"<p class='sub' style='margin-top:10px'>이름을 누르면 학생 카드의 '상담' 화면으로 갑니다. 상담은 거기서 적습니다. "
             f"학생 조사 {d['survey']}/{n}명 · {d['sem']}학기 담임 의견 {d['opinion']}/{n}명.</p>")
+
+
+def _promises(rows, y, g, c, tiles, chips, order, token) -> str:
+    """아직 확인하지 않은 약속만 모은 화면."""
+    lis = "".join(promise.item(x, r["m"]["uid"], token, f"<a href='/student?uid={E(r['m']['uid'])}#records'>{r['m']['number']}번 {E(r['m']['name'])}</a> · ")
+                  for r in rows for x in r["promises"])
+    return (f"<h1>{g}학년 {c}반 확인할 약속</h1><p class='sub'>{y}학년도 상담에서 한 약속 가운데 아직 확인하지 않은 것입니다. 학생에게 물어보고 눌러 주세요. "
+            "지금 담임·학년부장·관리자만 봅니다.</p>"
+            f"<div class='apk bdk'>{tiles}</div><div class='bdbarrow noprint'><div>{chips}</div><div>{order}</div></div>"
+            + (f"<ul class='prms'>{lis}</ul>{promise.JS if token else ''}" if lis else
+               "<div class='card'>확인할 약속이 없습니다. 상담 기록의 '약속한 것' 칸에 적으면 다음 날부터 여기에 모입니다.</div>"))
 
 
 TODAY = 6          # 첫 화면에 보이는 학생 수

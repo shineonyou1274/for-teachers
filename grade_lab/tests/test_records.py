@@ -18,6 +18,7 @@ import accounts  # noqa: E402
 import app  # noqa: E402
 import records  # noqa: E402
 import store  # noqa: E402
+import upjob  # noqa: E402
 
 
 def counsel_form(**kw):
@@ -116,6 +117,8 @@ class Server(unittest.TestCase):
         accounts.assign(con, h11, 2025, "담임", 1, 1)
         con.close()
         cls.db = db
+        upjob._jobs.clear()
+        upjob.WAIT = 60                # 느린 컴퓨터에서도 올린 결과가 바로 오게
         cls.srv = ThreadingHTTPServer(("127.0.0.1", 0), app.make_handler(str(db)))
         cls.port = cls.srv.server_address[1]
         threading.Thread(target=cls.srv.serve_forever, daemon=True).start()
@@ -209,6 +212,24 @@ class Server(unittest.TestCase):
         self.assertNotIn("학생 조사에서", m)
         self.assertNotIn("data-to='ct'", m)
         self.assertIn("상담 때 확인할 것", m)
+
+    def test_promise_is_marked_without_losing_the_page(self):
+        con = store.connect(self.db)
+        k = records.save_counsel(con, self.uid, {"day": "2026-03-20", "target": "학생", "method": "대면", "topic": "주제", "content": "내용", "agreed": "<약속> 글"})
+        con.close()
+        h = self.get(self.hr, f"/student?uid={self.uid}")[1]
+        self.assertIn("확인할 약속", h)
+        self.assertIn("&lt;약속&gt; 글", h)
+        form = {"uid": self.uid, "id": k, "kept": "지킴"}
+        self.assertEqual(self.post(self.math, "/counsel/kept", form)[0], 403)
+        st, out = self.post(self.hr, "/counsel/kept", dict(form, quick="1"))[:2]
+        self.assertEqual(st, 200)
+        self.assertTrue(out.startswith("<li class='prm'"))
+        self.assertIn("되돌리기", out)
+        self.assertEqual(self.post(self.hr, "/counsel/kept", dict(form, kept=""))[0], 303)       # 스크립트가 꺼져 있어도 된다
+        self.assertEqual(self.count("SELECT COUNT(*) FROM counsels WHERE kept<>''"), 0)
+        self.assertNotIn("확인할 약속", self.get(self.math, f"/student?uid={self.uid}")[1])
+        self.assertEqual(self.post(self.hr, "/counsel/kept", dict(form, id="x"))[0], 400)
 
     def test_subject_teacher_writes_subject_opinion_only(self):
         st, _, _ = self.post(self.math, "/opinion", {"uid": self.uid, "year": 2026, "semester": 2, "kind": "교과", "subject": "수학", "text": "풀이 과정이 꼼꼼함"})

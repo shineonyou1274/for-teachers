@@ -150,7 +150,7 @@ def univdata_book(ext, path) -> bool:
     return ext in (".xlsx", ".xlsm") and univdata.is_workbook(path)
 
 
-def handle(con, db_path, user, fields, files) -> list[dict]:
+def handle(con, db_path, user, fields, files, step=None) -> list[dict]:
     """파일마다 결과: {name, ok, title, lines:[], held:[], problems:[]}. 학년 시트가 여럿인 모의 시트는 시트마다 하나."""
     # 이미 저장된 성적을 새 파일로 바꾸는 일은 관리자만(학교 전체 성적을 덮어쓸 수 있으므로)
     replace = fields.get("replace") == "1" and bool(user["is_admin"])
@@ -158,7 +158,9 @@ def handle(con, db_path, user, fields, files) -> list[dict]:
     hint = exam_hint(fields.get("exam_ym"))
     _sweep(db_path)
     out = _Results(make_roster)
-    for fname, data in files:
+    for i, (fname, data) in enumerate(files, 1):
+        if step:
+            step(file=i)
         ext = Path(fname).suffix.lower()
         r = {"name": fname, "ok": False, "title": "", "summary": "", "held": [], "problems": []}
         out.append(r)
@@ -313,7 +315,8 @@ def handle(con, db_path, user, fields, files) -> list[dict]:
                 r["held"] = res["problems"][:30] + ([f"… 그 밖에 {len(res['problems']) - 30}줄"] if len(res["problems"]) > 30 else [])
                 accounts.log(con, user["id"], "upload", detail=f"선배 대입 기록: {fname} · {r['summary']}")
                 continue
-            rep = store.import_file(con, tmp, replace, file_name=fname, exam=hint, make_roster=make_roster)
+            rep = store.import_file(con, tmp, replace, file_name=fname, exam=hint, make_roster=make_roster,
+                                    on_page=(lambda a, b: step(page=a, pages=b)) if step else None)
             if "parts" in rep:          # 학교 모의고사 성적 시트: 학년 시트마다 결과 하나
                 out.pop()
                 if rep["file_problems"] or not rep["parts"]:

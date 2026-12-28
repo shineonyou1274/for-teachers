@@ -1098,7 +1098,7 @@ def import_saenggibu(con, res: dict, file_name: str, file_hash: str, replace=Fal
     return rep
 
 
-def import_file(con, path, replace=False, file_name=None, exam=None, make_roster=False) -> dict:
+def import_file(con, path, replace=False, file_name=None, exam=None, make_roster=False, on_page=None) -> dict:
     """PDF(모의고사 통지표), 엑셀(학교 모의고사 성적 시트 또는 내신 일람표)을 구분해 넣는다.
     file_name: 원래 파일 이름(화면에서 올리면 임시 이름으로 저장되므로). 시트의 시험 연월을 여기서 찾는다."""
     path = Path(path)
@@ -1106,7 +1106,7 @@ def import_file(con, path, replace=False, file_name=None, exam=None, make_roster
     if path.suffix.lower() == ".pdf":
         import saenggibu
         if saenggibu.is_saenggibu(path):
-            return import_saenggibu(con, saenggibu.read_pdf(path), file_name,
+            return import_saenggibu(con, saenggibu.read_pdf(path, on_page), file_name,
                                     hashlib.sha256(path.read_bytes()).hexdigest(), replace, make_roster)
         import hakjeok
         if hakjeok.is_history(path):

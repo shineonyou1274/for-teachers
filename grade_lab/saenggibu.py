@@ -20,8 +20,14 @@
 """
 from __future__ import annotations
 
+import json
 import logging
+import os
 import re
+import subprocess
+import sys
+import threading
+from pathlib import Path
 
 logging.getLogger("pdfminer").setLevel(logging.ERROR)     # 글꼴 정보 경고는 화면에 내지 않는다
 
@@ -379,62 +385,129 @@ def _take_table(st: _Student, rows: list[list]):
         st.rows.append(r)
 
 
-def read_pdf(path) -> dict:
-    """→ {students:[{name, class, number, printed, school_year, cur_grade, history, rows, problems, first_page}], problems}"""
+def _page(page) -> dict:
+    """한 쪽에서 아래쪽 표(foot)와, 위에서 아래 순서로 [N학년] 표시·제목·표를 꺼낸다. 다른 쪽과 상관없어 여러 쪽을 함께 읽을 수 있다."""
+    tables = page.find_tables()
+    foot, foot_t = None, None
+    for t in tables:
+        f = footer(t.extract())
+        if f:
+            foot, foot_t = f, t
+    events = []
+    if foot:
+        for w in page.extract_words():
+            m = re.fullmatch(r"\[([123])학년\]", w["text"])
+            if m:
+                events.append((w["top"], 0, "grade", int(m.group(1))))
+            if "교과학습발달상황" in w["text"]:
+                events.append((w["top"], 0, "start", None))
+            if w["text"] in ("독서활동상황", "행동특성"):
+                events.append((w["top"], 0, "stop", None))
+        for t in tables:
+            if t is not foot_t:
+                events.append((t.bbox[1], 1, "table", t.extract()))
+    page.close()           # 반 전체 파일(수백 쪽)을 읽는 동안 메모리가 쌓이지 않게
+    return {"foot": foot, "events": [[k, v] for _, _, k, v in sorted(events, key=lambda e: (e[0], e[1]))]}
+
+
+def _helpers(n_pages: int) -> int:
+    """함께 읽을 일꾼 수. 쪽이 적거나 컴퓨터가 작으면 1(혼자 읽음)."""
+    cpu = os.cpu_count() or 1
+    return min(4, cpu - 1 if cpu > 2 else cpu, max(1, n_pages // 4))
+
+
+def _pages(path, on_page=None, helpers=None) -> list[dict]:
+    """모든 쪽을 _page로 읽는다. 쪽이 많으면 파이썬을 몇 개 더 켜서 나누어 읽는다(글은 파일로 남기지 않고 바로 주고받는다).
+    일꾼이 하나라도 잘못되면 못 읽은 쪽은 여기서 직접 읽는다."""
     import pdfplumber
+    with pdfplumber.open(path) as pdf:
+        n = len(pdf.pages)
+        got, lock = {}, threading.Lock()
+
+        def put(i, d):
+            with lock:
+                got[i] = d
+                if on_page:
+                    on_page(len(got), n)
+
+        k = helpers or _helpers(n)
+        if on_page:
+            on_page(0, n)
+        if k > 1:
+            procs, threads = [], []
+
+            def listen(p):
+                try:
+                    for line in p.stdout:
+                        put(*json.loads(line))
+                except ValueError:           # 끊긴 줄: 못 받은 쪽은 아래에서 읽는다
+                    pass
+
+            try:
+                for w in range(k):
+                    p = subprocess.Popen([sys.executable, str(Path(__file__).resolve()), str(path), str(w), str(k)], stdin=subprocess.DEVNULL,
+                                         stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
+                    procs.append(p)
+                    threads.append(threading.Thread(target=listen, args=(p,), daemon=True))
+                    threads[-1].start()
+            except OSError:                  # 새 파이썬을 켤 수 없는 컴퓨터
+                pass
+            for t in threads:
+                t.join()
+            for p in procs:
+                p.stdout.close()
+                p.wait()
+        for i in range(n):
+            if i not in got:
+                put(i, _page(pdf.pages[i]))
+    return [got[i] for i in range(n)]
+
+
+def _help(path, w, k):
+    """일꾼: w번째부터 k쪽씩 건너뛰며 읽어 한 줄에 한 쪽씩 내보낸다."""
+    import pdfplumber
+    with pdfplumber.open(path) as pdf:
+        for i in range(w, len(pdf.pages), k):
+            sys.stdout.write(json.dumps([i, _page(pdf.pages[i])]) + "\n")
+            sys.stdout.flush()
+
+
+def read_pdf(path, on_page=None, helpers=None) -> dict:
+    """on_page(읽은 쪽, 전체 쪽): 진행을 알릴 때. → {students:[{name, class, number, printed, school_year, cur_grade, history, rows, problems, first_page}], problems}"""
     out = {"students": [], "problems": []}
     st = None
-    with pdfplumber.open(path) as pdf:
-        for pno, page in enumerate(pdf.pages, start=1):
-            tables = page.find_tables()
-            foot, foot_t = None, None
-            for t in tables:
-                f = footer(t.extract())
-                if f:
-                    foot, foot_t = f, t
-            if not foot:
-                out["problems"].append(f"{pno}쪽: 아래쪽 반·번호·성명 표를 찾지 못함")
-                continue
-            key = (foot["class"], foot["number"], foot["name"])
-            if st is None or foot.get("page") == 1 or key != (st.foot["class"], st.foot["number"], st.foot["name"]):
-                st = _Student(foot)
-                st.first_page = pno
-                out["students"].append(st)
-            st.pages += 1
-            # 위에서 아래 순서로: [N학년] 표시, '교과학습발달상황' 제목, 표
-            events = []
-            for w in page.extract_words():
-                m = re.fullmatch(r"\[([123])학년\]", w["text"])
-                if m:
-                    events.append((w["top"], 0, ("grade", int(m.group(1)))))
-                if "교과학습발달상황" in w["text"]:
-                    events.append((w["top"], 0, ("start", None)))
-                if w["text"] in ("독서활동상황", "행동특성"):
-                    events.append((w["top"], 0, ("stop", None)))
-            for t in tables:
-                if t is not foot_t:
-                    events.append((t.bbox[1], 1, ("table", t)))
-            for _, _, (kind, v) in sorted(events, key=lambda e: (e[0], e[1])):
-                if kind == "start":
-                    st.started = True
-                elif kind == "stop":
-                    st.started = False
-                elif kind == "grade" and st.started:
-                    st.grade, st.kind, st.hmap = v, None, None
-                elif kind == "table":
-                    rows = v.extract()
-                    if not st.history:
-                        h = _history(rows)
-                        if h:
-                            st.history = h
-                            continue
-                    if rows and _take_text(st, rows):
-                        if st.started:
-                            st.kind = st.hmap = None
+    for pno, pg in enumerate(_pages(path, on_page, helpers), start=1):
+        foot = pg["foot"]
+        if foot and foot.get("printed"):
+            foot["printed"] = tuple(foot["printed"])        # 일꾼에게서 받으면 목록으로 온다
+        if not foot:
+            out["problems"].append(f"{pno}쪽: 아래쪽 반·번호·성명 표를 찾지 못함")
+            continue
+        key = (foot["class"], foot["number"], foot["name"])
+        if st is None or foot.get("page") == 1 or key != (st.foot["class"], st.foot["number"], st.foot["name"]):
+            st = _Student(foot)
+            st.first_page = pno
+            out["students"].append(st)
+        st.pages += 1
+        for kind, v in pg["events"]:
+            if kind == "start":
+                st.started = True
+            elif kind == "stop":
+                st.started = False
+            elif kind == "grade" and st.started:
+                st.grade, st.kind, st.hmap = v, None, None
+            elif kind == "table":
+                if not st.history:
+                    h = _history(v)
+                    if h:
+                        st.history = h
                         continue
+                if v and _take_text(st, v):
                     if st.started:
-                        _take_table(st, rows)
-            page.close()           # 반 전체 파일(수백 쪽)을 읽는 동안 메모리가 쌓이지 않게
+                        st.kind = st.hmap = None
+                    continue
+                if st.started:
+                    _take_table(st, v)
     _texts(out["students"])
     res = []
     for s in out["students"]:
@@ -470,3 +543,7 @@ def read_pdf(path) -> dict:
 
 def year_of(stu: dict, grade: int) -> int:
     return stu["school_year"] - (stu["cur_grade"] - grade)
+
+
+if __name__ == "__main__":
+    _help(sys.argv[1], int(sys.argv[2]), int(sys.argv[3]))

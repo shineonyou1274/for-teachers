@@ -58,6 +58,33 @@ class Build(unittest.TestCase):
         self.assertLess(old.index("가상1"), old.index("가상2"))
 
 
+class Promise(Build):
+    test_counts = None
+
+    def test_mark_and_edit(self):
+        a = self.ms[0]["uid"]
+        k = records.save_counsel(self.con, a, dict(counsel("2026-04-02"), agreed="오답 다시 풀기"))
+        records.save_counsel(self.con, a, dict(counsel("2026-06-15"), agreed="오늘 한 약속"))
+        records.save_counsel(self.con, a, counsel("2026-05-01"))                                  # 약속 없음
+        d = board.build(self.con, self.ms, 2026, today=date(2026, 6, 15))
+        self.assertEqual((d["promise"], [c["id"] for c in d["rows"][0]["promises"]]), (1, [k]))    # 오늘 한 약속은 내일부터
+        h = board.render(d, 2026, 2, 1, "promise", token="t")
+        self.assertIn("오답 다시 풀기", h)
+        self.assertNotIn("오답 다시 풀기", board.render(d, 2026, 2, 1))
+        self.assertNotIn("비밀 내용", h)
+        self.assertNotIn("/counsel/kept", board.render(d, 2026, 2, 1, "promise"))                # 쓸 수 없는 선생님
+        self.assertEqual(records.mark_kept(self.con, a, k, "일부")["kept"], "일부")
+        self.assertEqual(board.build(self.con, self.ms, 2026, today=date(2026, 6, 15))["promise"], 0)
+        records.save_counsel(self.con, a, dict(counsel("2026-04-02"), agreed="오답 다시 풀기", topic="새 주제"), k)
+        self.assertEqual(records.counsels(self.con, a)[-1]["kept"], "일부")                        # 다른 칸만 고치면 그대로
+        records.save_counsel(self.con, a, dict(counsel("2026-04-02"), agreed="다른 약속"), k)
+        self.assertEqual((records.counsels(self.con, a)[-1]["kept"], records.counsels(self.con, a)[-1]["kept_day"]), ("", None))
+        with self.assertRaises(ValueError):
+            records.mark_kept(self.con, a, k, "최고")
+        with self.assertRaises(ValueError):
+            records.mark_kept(self.con, self.ms[1]["uid"], k, "지킴")                              # 다른 학생의 약속
+
+
 class Web(unittest.TestCase):
     setUpClass, tearDownClass = classmethod(test_records.Server.setUpClass.__func__), classmethod(test_records.Server.tearDownClass.__func__)
     raw, login_as = classmethod(test_records.Server.raw.__func__), classmethod(test_records.Server.login_as.__func__)

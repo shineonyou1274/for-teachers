@@ -119,6 +119,7 @@ def add_counsels(con, today=None):
     if hi <= lo:
         return
     topics = ("1학기 첫 상담", "모의고사 뒤 상담", "진로와 선택 과목", "기말고사 계획", "학부모 상담", "생활 습관")
+    agreed = ("수학 오답을 일주일에 두 번 다시 풀기", "영어 듣기를 하루 한 회 풀고 틀린 문장 적기", "관심 학과 두 곳의 교육과정 찾아 오기")
     rows = con.execute("SELECT uid FROM enrollments WHERE school_year=? AND grade=2 AND class=1 ORDER BY number", (y,)).fetchall()
     for i, (uid,) in enumerate(rows):
         if i % 6 == 4:
@@ -133,7 +134,10 @@ def add_counsels(con, today=None):
                 nxt = max(day, d + timedelta(days=(-6 if i % 2 else 4))).isoformat()
             records.save_counsel(con, uid, {"day": day.isoformat(), "target": "학생과 학부모" if parent else "학생",
                                             "method": "전화" if parent else "대면", "topic": topics[(i + k) % len(topics)],
-                                            "content": "연습용으로 넣은 상담 기록입니다.", "agreed": "", "next_day": nxt})
+                                            "content": "연습용으로 넣은 상담 기록입니다.", "agreed": agreed[(i + k) % len(agreed)] if (i + k) % 4 != 3 else "", "next_day": nxt})
+        for c in records.counsels(con, uid)[1:]:       # 지난 약속은 다음에 만나 확인했다
+            if c["agreed"]:
+                records.mark_kept(con, uid, c["id"], records.KEPT[(i + c["id"]) % 3])
         if i % 3 == 0:                                 # 상담하며 담고, 그 뒤에 하나를 바꾼 학생
             put = "INSERT INTO targets (uid, univs, memo, created_at) VALUES (?,?,?,?)"
             con.execute(put, (uid, "부산대|경북대", "", f"{days[-1]}T16:00:00"))
