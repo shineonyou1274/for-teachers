@@ -22,6 +22,7 @@ import sys
 import threading
 import time
 import webbrowser
+from datetime import date
 from http.cookies import SimpleCookie
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
@@ -39,6 +40,7 @@ import forms  # noqa: E402
 import goals  # noqa: E402
 import guides  # noqa: E402
 import running  # noqa: E402
+import schedule  # noqa: E402
 import univdata  # noqa: E402
 import univlook  # noqa: E402
 import insights  # noqa: E402
@@ -231,7 +233,7 @@ def page(title, body, crumb="", user=None):
             "document.getElementById('backbar').hidden=false;document.getElementById('goback').addEventListener('click',function(){"
             "if(history.length>1&&document.referrer.indexOf(location.origin)===0)history.back();else location.href='/';});})();</script>")
     return f"""<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>{E(title)}</title><style>{CSS}{overview_html.CSS}{class_view.CSS}{family_letter.CSS}{brief.CSS}{visuals.CSS}{goals.CSS}{picked.CSS}{survey.CSS}{stats.CSS}{courses.CSS}{applied.CSS}{board.CSS}{univdata.CSS}{univlook.CSS}{guides.CSS}{PHONE_CSS}</style></head><body>
+<title>{E(title)}</title><style>{CSS}{overview_html.CSS}{class_view.CSS}{family_letter.CSS}{brief.CSS}{visuals.CSS}{goals.CSS}{picked.CSS}{survey.CSS}{stats.CSS}{courses.CSS}{applied.CSS}{board.CSS}{univdata.CSS}{univlook.CSS}{guides.CSS}{schedule.CSS}{PHONE_CSS}</style></head><body>
 <div class="top"><a class="brand" href="/">성적 상담실</a>{nav}{me or "<div class='me'><a href='/login'>선생님 로그인</a></div>"}</div>
 <div class="wrap">{back}{('<div class="crumb">' + crumb + '</div>') if crumb else ''}{body}
 <footer class="foot-note noprint">🔒 {where} · 누가 어느 학생 카드를 열었는지 기록됩니다</footer></div></body></html>"""
@@ -685,6 +687,7 @@ def view_home(con, user):
                       + (f"<a class='btn' href='/board?{q}'>상담 진행판</a><a class='btn' href='/survey?{q}'>학생 조사</a>" if seen else "")
                       + (f"<a class='btn' href='/applied?{q}'>지원 · 결과</a>" if seen and g == 3 else "") + "</div></div>")
         body += f"<h2>내가 맡은 반</h2><div class='my'>{cards}</div>"
+    body += schedule.home_html(schedule.load(con), date.today(), lambda y: {a["grade"] for a in user["assignments"] if a["year"] == y})
     if user["is_admin"]:
         who = "관리자는 전교생을 봅니다"
     elif user.get("scope") == "all":
@@ -1295,7 +1298,10 @@ def upload_slots(con):
     al = alumni.load(con)
     ud = univdata.stat(con)
     gd = guides.rows(con)
-    slots = [("학과별 권장과목", "대학이 발표한 권장과목을 양식에 정리한 엑셀. <a href='/form?k=course'>빈 양식 받기</a>", "학생 카드 '교과 이수' 탭",
+    cal = schedule.load(con)
+    slots = [("학사일정", "학교 연간 계획표 엑셀. '2027년 3월'처럼 달이 한 줄에 있고, 그 아래 날짜('1(월)') 바로 오른쪽 칸에 행사가 적힌 표를 읽습니다", "첫 화면 '다가오는 일정', <a href='/schedule'>학사일정</a>",
+              " · ".join(f"{y}학년도 {len(ev)}개" for y, ev in cal.items()) or None, last("학사일정")),
+             ("학과별 권장과목", "대학이 발표한 권장과목을 양식에 정리한 엑셀. <a href='/form?k=course'>빈 양식 받기</a>", "학생 카드 '교과 이수' 탭",
               f"대학 {len({r['univ'] for r in recs})}곳 · 모집단위 {len(recs)}줄" if recs else None, last("학과별 권장과목")),
              ("선배 대입 기록", "졸업생의 지원과 결과를 양식에 정리한 엑셀(이름 없이). <a href='/form?k=alumni'>빈 양식 받기</a>", "학생 카드 '진학 참고' 탭",
               f"지원 {len(al)}건" if al else None, last("선배 대입 기록")),
@@ -1379,7 +1385,7 @@ def view_upload(user, results=None, con=None):
             "<li class='info'><b>모의고사 양식</b> 통지표 PDF가 없을 때 씁니다. <a href='/form?k=mock'>빈 양식</a>에 원점수·표준점수·백분위·등급을 적어 올리세요. 문항별 진단은 통지표 PDF가 있어야 나옵니다.</li>"
             "<li class='info'><b>구글 시트</b> '파일 → 다운로드 → Microsoft Excel(.xlsx)'로 받은 파일을 올리면 됩니다.</li>"
             + ("<li class='info'><b>명부</b> 나이스 <b>'학교생활기록부 학년이력' PDF</b>(반마다 한 파일, 여러 개 한꺼번에). 지난 학년 반·번호가 있어 학생이 정확히 이어집니다. 담임 이름은 저장하지 않습니다. 학번·이름 CSV도 됩니다(관리자).</li>"
-               "<li class='info'><b>참고 자료</b> 선배 대입 기록, 학과별 권장과목, 대입 자료는 아래 표에서 양식을 받아 올립니다(관리자).</li>" if user["is_admin"] else "")
+               "<li class='info'><b>참고 자료</b> 학사일정, 선배 대입 기록, 학과별 권장과목, 대입 자료는 아래 표를 보고 양식을 받아 올립니다(관리자).</li>" if user["is_admin"] else "")
             + "</ul><p class='sub'>성적 파일은 남기지 않고 읽은 성적만 저장합니다(모집요강 PDF만 파일째 보관합니다). 누가 무엇을 올렸는지는 기록됩니다.</p></div></div>"
             + (upload_slots(con) if con is not None and user["is_admin"] else "") +
             ""
@@ -1703,6 +1709,9 @@ def make_handler(db_path, sessions=None, demo=False):
                     out = view_upload(user, con=con) if uploads.can_upload(user) else None
                 elif u.path == "/":
                     out = view_home(con, user)
+                elif u.path == "/schedule":
+                    y = q.get("y", "")
+                    out = page("학사일정", schedule.page_html(schedule.load(con), date.today(), int(y) if y.isdigit() else None), crumb="<a href='/'>처음</a> › 학사일정", user=user)
                 elif u.path == "/classes":
                     out = view_classes(con, user)
                 elif u.path == "/board":

@@ -141,6 +141,20 @@ def add_counsels(con, today=None):
     con.commit()
 
 
+def add_schedule(con):
+    """연습용 학사일정(가상). 달력의 공휴일과 학교가 흔히 하는 일정만 둔다."""
+    import schedule
+    from datetime import date
+    for y in (2026, 2027):
+        ev = []
+        for m, d, text in ((3, 2, "입학식"), (3, 8, "학생 상담 주간(~19)"), (3, 24, "1,2,3학년 전국연합"), (4, 27, "1차 정기시험(~30)"), (5, 5, "어린이날"),
+                           (6, 3, "1,2년 전국연합\n3년 모의평가"), (6, 29, "2차 정기시험(~7/2)"), (7, 16, "여름 방학식"), (8, 17, "개학식"),
+                           (9, 6, "3년 수시접수(~10)"), (10, 5, "1차 정기시험(~8)"), (10, 9, "한글날"), (11, 18, "대학수학능력시험"), (12, 7, "2차 정기시험(~10)"),
+                           (12, 31, "겨울 방학식"), (13, 3, "3년 정시원서접수(~6)"), (13, 11, "겨울 보충수업(~29)"), (14, 9, "졸업식")):
+            ev += schedule.parse(text, date(y + (m > 12), (m - 1) % 12 + 1, d))
+        schedule.save(con, {"year": y, "events": schedule.join(ev)})
+
+
 def build(db_path=DEMO_DB) -> Path:
     db_path = Path(db_path)
     for p in (db_path, Path(str(db_path) + "-wal"), Path(str(db_path) + "-shm")):
@@ -203,6 +217,7 @@ def build(db_path=DEMO_DB) -> Path:
     add_courses(con)
     add_applied(con)
     add_counsels(con)
+    add_schedule(con)
     con.close()
     return db_path
 

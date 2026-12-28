@@ -18,6 +18,7 @@ import guides
 import univdata
 import univzip
 import hakjeok
+import schedule
 import store
 
 MAX_BYTES = 100 * 1024 * 1024      # 한 번에 올리는 크기(통지표 PDF 여러 반, 모집요강 PDF)
@@ -248,6 +249,22 @@ def handle(con, db_path, user, fields, files) -> list[dict]:
                 r["summary"] = f"대학 {rep['univs']}곳 · {rep['rows']}줄 · 위쪽 '대학 자료'와 학생 카드 '진학 참고'에서 보입니다 · 예전 대입 자료는 이 파일로 바꿨습니다"
                 r["held"] = res["problems"][:30]
                 accounts.log(con, user["id"], "upload", detail=f"대입 자료: {fname} · {r['summary']}")
+                continue
+            if ext in (".xlsx", ".xlsm") and schedule.is_calendar(tmp):
+                # 학교 연간 계획표(학생 자료 없음). 그 학년도 일정이 통째로 바뀌므로 관리자만
+                r["title"] = "학사일정"
+                if not user["is_admin"]:
+                    r["problems"].append("학사일정은 관리자만 넣을 수 있습니다.")
+                    continue
+                res = schedule.read_xlsx(tmp)
+                if not res["events"]:
+                    r["problems"] += res["problems"] or ["읽은 일정이 없습니다. 날짜 바로 오른쪽 칸에 행사가 있는지 확인해 주세요."]
+                    continue
+                schedule.save(con, res)
+                r["ok"] = True
+                r["summary"] = f"{res['year']}학년도 · 일정 {len(res['events'])}개 · 첫 화면의 '다가오는 일정'과 '학사일정'에서 보입니다 · 예전 {res['year']}학년도 일정이 있었다면 이 파일로 바꿨습니다"
+                r["notes"] = res["problems"]
+                accounts.log(con, user["id"], "upload", detail=f"학사일정: {fname} · {r['summary']}")
                 continue
             if ext in (".xlsx", ".xlsm") and courses.is_course_workbook(tmp):
                 # 학과별 권장과목(학생 자료 없음). 통째로 바뀌므로 관리자만
