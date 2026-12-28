@@ -169,7 +169,9 @@ def _pattern_sentences(patterns, out):
         if not hits:
             continue
         lead, check, items_word, how = PATTERN_TEXT[key]
-        nos_text = lambda nos: f"({_nos(nos)}번)" if nos else "(최근 시험에는 없음 — 그 전 시험 문항으로)"  # noqa: E731
+        nos_text = lambda nos: f"({_nos(nos)}번)" if nos else "(이전 시험 문항)"  # noqa: E731
+        # 최근 시험에 그런 문항이 없으면 번호 대신 이전 시험의 것임을 말로 알린다
+        what = lambda nos: f"{items_word}{nos_text(nos)}" if nos else f"이전 시험에서 {items_word}"  # noqa: E731
         if len(hits) >= 3:
             gaps = [abs(g) for _, g, _, _ in hits]
             names = "·".join(a for a, _, _, _ in hits)
@@ -180,8 +182,8 @@ def _pattern_sentences(patterns, out):
         else:
             for area, gap, span, nos in hits:
                 out["facts"].append({"area": area, "tone": "down", "text": f"{area}: {lead} (정답률 {abs(gap):.0f}%p 낮음, {span}) — {check}"})
-                out["questions"].append({"area": area, "text": f"{area}: {items_word}{nos_text(nos)}을 {how}" if key == "easy_loss"
-                                         else f"{area}: {items_word}{nos_text(nos)} {how}"})
+                out["questions"].append({"area": area, "text": f"{area}: {what(nos)}을 {how}" if key == "easy_loss"
+                                         else f"{area}: {what(nos)} {how}"})
 
 
 def diagnose(con, uid, exams_, cache: ExamCache | None = None) -> dict:

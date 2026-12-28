@@ -27,7 +27,7 @@ CSS = """
 .kpi .t{font-size:12px;font-weight:600;color:var(--muted);letter-spacing:.04em}
 .kpi .v{font-family:"Noto Serif KR","Batang",serif;font-size:34px;font-weight:700;line-height:1.15;margin-top:2px;font-variant-numeric:tabular-nums}
 .kpi .v small{font-family:inherit;font-size:14px;color:var(--muted);font-weight:500;margin-left:3px}
-.kpi .c{font-size:12.5px;color:var(--ink-2)}
+.kpi .c{font-size:12.5px;color:var(--ink-2);word-break:keep-all;overflow-wrap:anywhere}
 .kpi.n{border-top:4px solid var(--rose)} .kpi.m{border-top:4px solid var(--navy)}
 .up{color:var(--good)} .down{color:var(--warn)}
 .two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px;margin-top:12px;align-items:start}

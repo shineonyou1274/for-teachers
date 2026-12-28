@@ -46,14 +46,14 @@ CSS = """
 .opts input{width:auto;accent-color:var(--navy)}
 .paper-wrap{overflow-x:auto;padding:6px 0}
 .paper{""" + LIGHT + """;width:794px;min-height:1123px;margin:0 auto;background:var(--bg);color:var(--ink);border-radius:4px;
-  box-shadow:0 10px 30px rgba(20,25,50,.12),0 0 0 1px rgba(20,25,50,.06);padding:30px 44px;position:relative;font-size:13.5px}
+  box-shadow:0 10px 30px rgba(20,25,50,.12),0 0 0 1px rgba(20,25,50,.06);padding:30px 44px;position:relative;font-size:13.5px;word-break:keep-all;overflow-wrap:anywhere}
 .paper .card{background:transparent;border:0;padding:0;border-radius:0}
 .paper svg text{fill:#7a7f98}
 .paper .ptop{display:flex;justify-content:space-between;align-items:flex-start;border-bottom:2px solid #1a2140;padding-bottom:14px}
 .paper .ptop .k{font-size:11px;letter-spacing:.16em;font-weight:700;color:#c23e70}
 .paper h4{font-family:"Noto Serif KR","Batang",serif;font-size:30px;margin:4px 0 0;line-height:1.15}
 .paper .who{text-align:right;font-size:12.5px;color:#4a5070;line-height:1.7}
-.paper .lead{font-family:"Noto Serif KR","Batang",serif;font-size:16px;line-height:1.6;margin:14px 0 2px}
+.paper .lead{font-family:"Noto Serif KR","Batang",serif;font-size:16px;line-height:1.6;margin:14px 0 2px;text-wrap:balance}
 .paper .psec{margin-top:10px;break-inside:avoid}
 .paper h5{font-size:12.5px;letter-spacing:.06em;margin:0 0 8px;color:#4a5070;display:flex;align-items:center;gap:8px}
 .paper h5::after{content:"";flex:1;height:1px;background:#e4e0e9}
