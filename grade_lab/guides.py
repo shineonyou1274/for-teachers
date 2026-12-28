@@ -235,7 +235,7 @@ def _snip(text: str, q: str) -> str:
 CSS = """
 .gl{list-style:none;padding:0;margin:8px 0 0}.gl li{border-top:1px solid var(--line);padding:9px 2px;font-size:14px}.gl li:first-child{border-top:0}
 .gl mark{background:var(--up-bg);color:inherit;font-weight:700;padding:0 2px;border-radius:3px}.gl .s{color:var(--ink-2);font-size:13.5px;margin-top:3px;overflow-wrap:anywhere}
-.gq{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}.gq a{border:1px solid var(--line);border-radius:99px;padding:5px 11px;font-size:13px;text-decoration:none;color:var(--ink)}
+.gq{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
 .ged{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-top:6px}.ged input,.ged select{width:auto;font-size:13px;padding:6px 8px}
 """
 
@@ -272,7 +272,7 @@ def view(con, q: dict, csrf=None, msg="") -> str:
     at = f"&u={quote(u)}" if u else ""
     out += ("<div class='card'><form method='get' action='/guides' class='ufind' style='display:flex;gap:8px;flex-wrap:wrap'>"
             f"<select name='u' aria-label='대학'>{opts}</select><input type='search' name='q' value='{E(word)}' placeholder='예: 간호 수능최저' aria-label='찾을 낱말'>"
-            "<button class='btn' type='submit'>찾기</button></form><div class='gq'>"
+            "<button class='btn pri' type='submit'>찾기</button></form><div class='gq'>"
             + "".join(f"<a href='/guides?q={quote(w)}{at}'>{w}</a>" for w in QUICK) + "</div>")
     if word:
         hit = search(con, word, u or None)
@@ -290,9 +290,9 @@ def view(con, q: dict, csrf=None, msg="") -> str:
             kinds = "".join(f"<option{' selected' if k == g['kind'] else ''}>{k}</option>" for k in KINDS)
             ed = (f"<details{'' if g['univ'] else ' open'}><summary class='sub' style='cursor:pointer'>고치기 · 지우기</summary><div class='ged'><form method='post' action='/guides/edit' class='ged' style='margin:0'>{tok}"
                   f"<input name='univ' list='gulist' value='{E(g['univ'])}' placeholder='대학' aria-label='대학'><input name='year' size='5' inputmode='numeric' value='{g['year'] or ''}' placeholder='학년도' aria-label='학년도'>"
-                  f"<select name='kind' aria-label='종류'>{kinds}</select><button class='btn soft' type='submit'>저장</button></form>"
+                  f"<select name='kind' aria-label='종류'>{kinds}</select><button class='btn sm' type='submit'>저장</button></form>"
                   f"<form method='post' action='/guides/remove' class='confirm' data-msg='이 모집요강을 지울까요?'>{tok}<button class='linkbtn' type='submit'>지우기</button></form></div></details>")
-        warn = (" <span class='slot off'>대학을 골라 주세요</span>" if not g["univ"] else "") + (
+        warn = (" <span class='tag todo'>대학을 골라 주세요</span>" if not g["univ"] else "") + (
             f"<div class='sub'>{g['blank']}쪽은 그림이라 낱말로 찾을 수 없습니다. PDF로 열어 보세요.</div>" if g["blank"] > g["pages"] * 0.2 else "")
         lis += (f"<li><b>{E(g['univ'] or g['title'])}</b> {E(_label(g))} · {g['pages']}쪽 <a href='{_file(g)}' target='_blank'>PDF 열기</a>{warn}"
                 f"<div class='sub'>{E(g['title'])} · {g['at'][:10]} 올림</div>{ed}</li>")

@@ -17,8 +17,6 @@ GRAD = {"must": ("꼭 이수", "a"), "pick": ("둘째 전공이나 심화전공"
 
 CSS = """
 .kbar{display:flex;gap:6px;flex-wrap:wrap;margin:0 0 10px;align-items:center}
-.kbar button{font:inherit;font-size:13px;font-weight:600;padding:5px 12px;border-radius:10px;border:1px solid var(--line);background:var(--surface);color:var(--ink-2);cursor:pointer}
-.kbar button[aria-pressed=true]{background:var(--navy-soft);color:var(--ink);border-color:var(--navy)}
 .kbar input{width:auto;max-width:170px;margin:0;font:inherit;font-size:14px;padding:6px 12px;border:1px solid var(--line);border-radius:10px;background:var(--surface);color:var(--ink)}
 .uk{word-break:keep-all;overflow-wrap:anywhere}.uk h5{font-size:14.5px;margin:20px 0 8px}.uk h5 .sub{font-weight:400}
 .uk details>summary{cursor:pointer}.uk .grp>details{margin-top:10px;font-size:13px}.uk ul.src-l{margin:6px 0 0;padding-left:18px;font-size:13px}.uk ul.src-l li{margin-top:8px}.uk .src{font-size:11px;color:var(--muted)}
@@ -41,7 +39,7 @@ span.st{justify-self:start;white-space:nowrap;font-weight:700;font-size:12px;bor
 .gr{display:inline-block;font-weight:700;font-size:12px;border-radius:8px;padding:2px 8px;border:1px solid transparent}.gr.a{background:var(--rose);color:var(--surface)}.gr.b{background:var(--rose-soft);color:var(--rose-ink);border-color:var(--rose)}.gr.c{background:var(--sunk);color:var(--ink)}.gr.d{border:1px dashed var(--line);color:var(--ink-2)}
 .tm{display:inline-flex;gap:4px;vertical-align:middle}.tm i{width:20px;height:10px;border-radius:3px;background:var(--sunk);border:1px solid var(--line)}.tm i.on{background:var(--navy);border-color:var(--navy)}
 .cp{position:relative;height:10px;border-radius:5px;background:var(--sunk);max-width:150px;margin:5px 0 0;overflow:hidden}.cp i{position:absolute;inset:0 auto 0 0;background:var(--navy);border-radius:5px}
-.uitem{border-top:1px solid var(--line);padding:7px 0 0;margin-top:7px;font-size:13px}.uitem>summary b{font-weight:600}.uitem p{margin:5px 0}.uk .pill.t1{background:var(--rose-soft);color:var(--rose-ink)}.uk .pill.t2{background:var(--navy-soft);color:var(--ink)}
+.uitem{border-top:1px solid var(--line);padding:7px 0 0;margin-top:7px;font-size:13px}.uitem>summary b{font-weight:600}.uitem p{margin:5px 0}
 @media (max-width:640px){.dbl,.dbl tbody,.dbl tr,.dbl td{display:block}.dbl tr:first-child{display:none}.dbl tr{border:1px solid var(--line);border-radius:12px;margin-bottom:10px;padding:4px 6px}.dbl td{border:0;padding:5px 6px}.dbl td[data-h]::before{content:attr(data-h);display:block;font-size:11px;color:var(--ink-2)}.dbl tr[hidden]{display:none}}
 """
 

@@ -110,8 +110,8 @@ def setup_html(con) -> str:
     n = sum(1 for s in ss if s["need"] and not s["have"])
     rows = ""
     for i, s in enumerate(ss, 1):
-        state = (f"<span class='slot on'>✓ 마침</span><div class='na' style='font-size:12.5px;margin-top:3px'>{E(s['have'])}</div>" if s["have"]
-                 else "<span class='slot off'>할 일</span>" if s["need"] else "<span class='slot' style='border:1px solid var(--line);color:var(--muted)'>안 해도 됨</span>")
+        state = (f"<span class='tag good'>✓ 마침</span><div class='na' style='font-size:12.5px;margin-top:3px'>{E(s['have'])}</div>" if s["have"]
+                 else "<span class='tag todo'>할 일</span>" if s["need"] else "<span class='tag line'>안 해도 됨</span>")
         rows += (f"<tr><td class='l'><b>{i}. {s['t']}</b><div class='sub' style='margin:2px 0 0;white-space:normal'>{s['how']}</div></td>"
                  f"<td class='l' style='white-space:normal;min-width:120px'>{state}<div style='margin-top:6px'><a href='{s['href']}'>{s['go']} 열기</a></div></td></tr>")
     head = f"꼭 할 일이 {n}가지 남았습니다. 위에서부터 차례로 하면 됩니다." if n else "꼭 할 일을 모두 마쳤습니다."

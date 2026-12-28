@@ -18,7 +18,6 @@ from overview_html import g_cell
 E = lambda s: html.escape("" if s is None else str(s))  # noqa: E731
 
 CSS = """
-.ckpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,160px),1fr));gap:10px;margin-top:16px}
 .ckpis .kpi{display:flex;flex-direction:column}.ckpis .kpi .v{font-size:30px;margin-top:auto}
 .hmkey{display:flex;gap:4px 16px;flex-wrap:wrap}.hmkey .ramp{margin-top:0}.hmkey+.ramp{display:block;margin-top:4px}
 .ckpis .kpi.alert .v{color:var(--warn)}
@@ -36,9 +35,6 @@ CSS = """
 .hm .cl i{position:absolute;right:3px;top:1px;font-style:normal;font-size:10.5px;font-weight:700;line-height:1.2}
 .hm .cl.na{background:var(--sunk);color:var(--muted);font-weight:400}
 .hm .dot{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--warn);margin-left:6px;vertical-align:1px}
-.chip{display:inline-flex;align-items:center;font-size:11.5px;font-weight:600;padding:3px 8px;border-radius:99px;white-space:nowrap}
-.chip.slip{background:var(--warn-soft);color:var(--warn-ink)} .chip.deep{background:var(--sunk);color:var(--ink-2);border:1px solid var(--line)}
-.chip.calm{color:var(--muted)}
 .flow{font-size:13px;font-variant-numeric:tabular-nums;white-space:nowrap}
 .prio{list-style:none;margin:0;padding:0;display:grid;gap:6px}
 .prio a{display:grid;grid-template-columns:26px 1fr;gap:8px;padding:9px;border-radius:12px;color:inherit;text-decoration:none}
@@ -46,8 +42,6 @@ CSS = """
 .prio .rk{font-family:"Noto Serif KR","Batang",serif;font-weight:700;font-size:20px;color:var(--ink-2);line-height:1}
 .prio p{margin:2px 0 0;font-size:12.5px;color:var(--ink-2)}
 .sortbar{display:flex;gap:6px;flex-wrap:wrap;align-items:center;font-size:13px}
-.sortbar a{padding:4px 10px;border-radius:99px;border:1px solid var(--line);text-decoration:none;color:var(--ink-2)}
-.sortbar a.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
 """
 
 
@@ -152,9 +146,9 @@ def render(y, g, c, rows, sort, counsel_ok, year_label):
         nv = r["naesin"]
         ncell = (f"<div class='cl' style='{g_cell(nv, 'n9' if r['scale'] == 9 else 'n')}' title='{E(r['naesin_label'])} 내신 평균 {nv:.2f}'>{nv:.1f}</div>"
                  if nv is not None else "<div class='cl na'>—</div>")
-        chip = (f"<span class='chip slip' title='쉬운 문제를 점수가 비슷한 학생들보다 자주 놓치는 과목: {E('·'.join(r['slips']))}'>실수 {len(r['slips'])}과목</span>" if r["slips"] else
-                f"<span class='chip deep' title='어려운 문제에서 점수가 비슷한 학생들보다 막히는 과목: {E('·'.join(r['deeps']))}'>심화 {len(r['deeps'])}과목</span>" if r["deeps"]
-                else "<span class='chip calm'>—</span>")
+        chip = (f"<span class='tag warn' title='쉬운 문제를 점수가 비슷한 학생들보다 자주 놓치는 과목: {E('·'.join(r['slips']))}'>실수 {len(r['slips'])}과목</span>" if r["slips"] else
+                f"<span class='tag' title='어려운 문제에서 점수가 비슷한 학생들보다 막히는 과목: {E('·'.join(r['deeps']))}'>심화 {len(r['deeps'])}과목</span>" if r["deeps"]
+                else "<span class='na'>—</span>")
         flag = "<span class='dot' title='상담 확인일이 3일 안이거나 지났습니다'></span>" if r["followup"] else ""
         h += (f"<a class='row' href='/student?uid={E(m['uid'])}'><div class='nm'>{m['number']}. {E(m['name'])}{flag}</div>{cells}<div></div>"
               f"{ncell}<div>{flow(r['mavg'])}</div><div>{chip}</div></a>")

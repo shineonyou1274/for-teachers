@@ -206,13 +206,14 @@ def counsels(con, uid, include_deleted=False):
 
 
 def due_followups(con, uids, today: date | None = None, within_days=7):
-    """다음 확인일이 지났거나 within_days 안에 오는 상담(학생마다 가장 최근 기록 기준)."""
+    """다음 확인일이 지났거나 within_days 안에 오는 상담.
+    학생마다 가장 최근 상담만 본다. 그 뒤에 다시 만나 확인일을 비웠으면 끝난 일이다(상담 진행판과 같은 셈)."""
     d = today or date.today()
     out = []
     for uid in uids:
-        r = con.execute("SELECT id, day, topic, next_day FROM counsels WHERE uid=? AND deleted=0 AND next_day IS NOT NULL "
+        r = con.execute("SELECT id, day, topic, next_day FROM counsels WHERE uid=? AND deleted=0 "
                         "ORDER BY day DESC, id DESC LIMIT 1", (uid,)).fetchone()
-        if not r:
+        if not r or not r[3]:
             continue
         nd = date.fromisoformat(r[3])
         left = (nd - d).days

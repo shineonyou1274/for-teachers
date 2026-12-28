@@ -198,7 +198,7 @@ def html_(cards, uid, csrf=None, saved=None):
         form = (f"<form method='post' action='/goal/add' style='display:flex;gap:8px;flex-wrap:wrap;align-items:flex-end;margin-top:12px'>{hid}"
                 f"<label style='flex:2 1 280px;margin:0;min-width:0'>대학 · 전형 · 모집단위<select name='key' required style='width:100%'><option value=''>고르기</option>{opts}</select></label>"
                 "<label style='flex:1 1 150px;margin:0'>학과(적으면 지난 등록자 내신도 나옴)<input type='text' name='dept' maxlength='40' placeholder='예: 간호학과'></label>"
-                "<button class='btn' type='submit'>담기</button></form>")
+                "<button class='btn pri' type='submit'>담기</button></form>")
     empty = "" if cards else "<p class='sub' style='margin:6px 0 0'>아직 담은 전형이 없습니다.</p>"
     return ((f"<div class='notice'>{note}</div>" if note else "") +
             f"<div class='card' id='goals' style='margin-top:12px'><b>관심 전형</b> <span class='na'>{len(cards)} / {MAX}</span>"
@@ -213,4 +213,4 @@ def brief_table(cards):
         rows += (f"<tr><td class='l'><b>{E(d['univ'])}</b> {E(d['dept'])}</td><td class='l'>{E(d['name'])}<br>{E(d['label'])}</td>"
                  f"<td class='l'><b>{E(state(d)[0])}</b>" + (f"<br>{E(' / '.join(way_text(w) for w in d['ways'][:2]))}" if d.get("ways") else "")
                  + f"</td><td>{str(d['met']) + '/' + str(d['n']) if d.get('n') else '—'}</td><td>{d.get('score') or '—'}</td></tr>")
-    return f"<table><tr><th class='l'>대학 · 학과</th><th class='l'>전형</th><th class='l'>마지막 모의 기준</th><th>맞춘 회차</th><th>교과 점수</th></tr>{rows}</table>"
+    return f"<table class='bft'><tr><th class='l'>대학 · 학과</th><th class='l'>전형</th><th class='l'>마지막 모의 기준</th><th>맞춘 회차</th><th>교과 점수</th></tr>{rows}</table>"

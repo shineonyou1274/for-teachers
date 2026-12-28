@@ -61,7 +61,7 @@ def pane(r) -> str | None:
 
 
 def _tag(r):
-    return f" <span class='pill'>{E(r['tag'])}</span>" if r.get("tag") else ""
+    return f" <span class='tag soft'>{E(r['tag'])}</span>" if r.get("tag") else ""
 
 
 def _link(u: str) -> str:
@@ -153,8 +153,8 @@ def _double(rows, by, picks) -> str:
 
 def _pill(r) -> str:
     t = r.get("tag")
-    c = {"유형1": " t1", "유형2": " t2", "감축": "", "폐지·중단": ""}.get(t, " t2")
-    return f"<span class='pill{c}'>{E(t)}</span> " if t else ""
+    c = {"유형1": " rose", "유형2": " soft", "감축": "", "폐지·중단": ""}.get(t, " soft")
+    return f"<span class='tag{c}'>{E(t)}</span> " if t else ""
 
 
 def _cards(by, picks) -> str:

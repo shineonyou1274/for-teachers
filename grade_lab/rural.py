@@ -75,7 +75,7 @@ def pane_html(pane: str) -> str:
     many = len({r["univ"] for r in rows}) > 1
     lis = "".join(f"<li><b>{E(_when(r))} · {E(r['type'])}</b> {E(r['univ']) + ' ' if many else ''}{E(r['name'])} · {r['n']}명 · {E(r['how'])}"
                   + (f" · 수능 최저 {_min(r)}" if r["when"] == "수시" else "") + "</li>" for r in rows)
-    return (f"<div class='card adm' style='margin-top:12px'><h4>농어촌전형 <span class='pill'>{d['year']}학년도 자료</span></h4>"
+    return (f"<div class='card adm' style='margin-top:12px'><h4>농어촌전형 <span class='tag'>{d['year']}학년도 자료</span></h4>"
             f"<ul style='margin:6px 0 0;padding-left:18px;font-size:13.5px'>{lis}</ul>"
             "<div class='src' style='margin-top:6px'>선생님이 정리한 농어촌전형 엑셀 · 2028 모집요강이 나오면 다시 확인 · 지원 자격은 학생마다 확인</div></div>")
 

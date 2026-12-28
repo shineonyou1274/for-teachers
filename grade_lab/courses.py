@@ -45,7 +45,7 @@ CSS = """
 .cs h3{margin:22px 0 2px}.cs .lg{display:flex;gap:14px;flex-wrap:wrap;font-size:12.5px;color:var(--ink-2);margin:6px 0 8px}
 .chip{display:inline-flex;align-items:center;gap:5px;border-radius:999px;padding:4px 11px;font-size:13px;line-height:1.3;border:1.5px solid transparent;margin:3px 4px 3px 0;white-space:nowrap}
 .chip small{font-size:11px;opacity:.8;font-weight:400}
-.chip.on{background:var(--navy);color:#fff;font-weight:600}.chip.now{background:var(--surface);border-color:var(--navy);color:var(--navy);font-weight:600}
+.chip.on{background:var(--navy);color:var(--on-navy);font-weight:600}.chip.now{background:var(--surface);border-color:var(--navy);color:var(--navy);font-weight:600}
 .chip.off{border-color:var(--line);border-style:dashed;color:var(--muted)}.chip.miss{border-color:var(--rose);color:var(--rose);font-weight:600}
 .crow{display:flex;flex-wrap:wrap;align-items:center;gap:6px}.crow .chip{margin:0}.rcard .crow+.crow{margin-top:6px}
 .lgs{display:flex;flex-wrap:wrap;gap:2px 12px;font-size:12px;color:var(--ink-2);margin:0 0 8px}.lgs b{font-weight:700}
@@ -54,13 +54,10 @@ CSS = """
 .csort .sw2 a[aria-current]{background:var(--ink);color:var(--surface)}.cs .srcn{font-size:11.5px;color:var(--muted);margin:22px 0 0}
 .chip.grp{background:var(--up-bg);color:var(--ink)}
 .cmap{display:grid;grid-template-columns:76px repeat(4,minmax(0,1fr));border:1px solid var(--line);border-radius:14px;background:var(--surface);overflow:hidden}
-.cmap>div{padding:8px 10px;border-top:1px solid var(--line);min-width:0}.cmap>.h{border-top:0;font-size:12px;color:var(--muted);background:var(--bg)}
+.cmap>div{padding:8px 10px;border-top:1px solid var(--line);min-width:0}.cmap>.h{border-top:0;font-size:12.5px;font-weight:700;color:var(--ink-2);background:var(--sunk)}
 .cmap>.a{font-weight:700;font-size:14px}.cmap>.a small{display:block;font-weight:400;color:var(--muted);font-size:11.5px}
 .cmap .chip{white-space:normal}
 @media (max-width:760px){.cmap{grid-template-columns:1fr}.cmap>.h{display:none}.cmap>.a{background:var(--bg)}.cmap>div[data-k]:before{content:attr(data-k);display:block;font-size:11px;color:var(--muted)}.cmap>div:empty{display:none}}
-.ckpi{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin:10px 0 12px}
-.ckpi>div{border:1px solid var(--line);border-radius:14px;background:var(--surface);padding:12px 14px}.ckpi b{font-family:"Noto Serif KR","Batang",serif;font-size:26px}
-.ckpi span{display:block;font-size:12.5px;color:var(--muted)}
 .rec{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,340px),1fr));gap:12px;margin-top:8px}
 .rcard{border:1px solid var(--line);border-top:4px solid var(--navy);border-radius:14px;background:var(--surface);padding:14px 16px;min-width:0}
 .rcard .hd{display:flex;gap:12px;align-items:center}.rcard h4{margin:0;font-size:16px}.rcard .u{font-size:12.5px;color:var(--muted)}

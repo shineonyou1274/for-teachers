@@ -39,27 +39,21 @@ SMALL = 3          # 이보다 적으면 내신 가운데값을 적지 않는다
 
 CSS = """
 .ap table{font-size:14px}.ap td,.ap th{vertical-align:middle}
-.ap .res{display:inline-block;border-radius:999px;padding:3px 11px;font-size:12.5px;font-weight:600;white-space:nowrap;background:var(--grid);color:var(--ink-2)}
-.ap .res.ok{background:var(--navy);color:#fff}.ap .res.no{background:var(--tag);color:var(--tag-ink)}.ap .res.mid{background:var(--up-bg);color:var(--ink)}
-.ap .res.off{text-decoration:line-through;color:var(--muted)}
-.ap form.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:0}.ap form.row select{width:auto;max-width:150px}
+.ap form.row{display:flex;gap:8px;align-items:center;margin:0}.ap form.row select{width:auto;max-width:150px}
 .ap select,.ap input[type=text]{border:1px solid var(--line);border-radius:9px;padding:7px 9px;font:inherit;font-size:13.5px;background:var(--surface);color:var(--ink);max-width:100%}
 .ap .add{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;align-items:end}
 .ap .add label{font-size:12.5px;color:var(--muted);display:grid;gap:4px;margin:0}
 .ap .ck{display:inline-flex;gap:5px;align-items:center;font-size:13px;color:var(--ink-2)}.ap .ck input{width:auto}
 .ap .lnk{background:none;border:0;color:var(--muted);text-decoration:underline;cursor:pointer;font:inherit;font-size:12.5px;padding:0}
-.apk{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin:12px 0}
-.apk>div{border:1px solid var(--line);border-radius:14px;background:var(--surface);padding:12px 14px}
-.apk b{font-family:"Noto Serif KR","Batang",serif;font-size:26px}.apk span{word-break:keep-all;display:block;font-size:12.5px;color:var(--muted)}
 .apbar{display:flex;height:14px;border-radius:7px;overflow:hidden;background:var(--grid);min-width:120px}
-.apbar i{display:block;height:100%}.apbar .ok{background:var(--navy)}.apbar .no{background:var(--rose)}.apbar .wait{background:var(--muted);opacity:.45}
+.apbar i{display:block;height:100%}.apbar .ok{background:var(--navy)}.apbar .no{background:var(--muted)}.apbar .wait{background:var(--line)}
 .aplg{display:flex;gap:14px;flex-wrap:wrap;font-size:12.5px;color:var(--ink-2);margin:6px 0}.aplg i{display:inline-block;width:11px;height:11px;border-radius:3px;margin-right:5px;vertical-align:-1px}
 .apst{display:flex;flex-wrap:wrap;gap:5px}
 """
 
 
 def tone(r) -> str:
-    return "ok" if r in PASS else "no" if r == "불합격" else "mid" if r == "1단계 합격" else "off" if r == "지원 안 함" else ""
+    return "navy" if r in PASS else "" if r == "불합격" else "soft" if r == "1단계 합격" else "off" if r == "지원 안 함" else "line"
 
 
 def entry_year(school_year, grade) -> int:
@@ -140,7 +134,7 @@ def years(con) -> list[int]:
 
 def _res(a):
     extra = (" · 등록" if a["registered"] else "") + (" · 최저 못 맞춤" if a["min_fail"] else "")
-    return f"<span class='res {tone(a['result'])}'>{E(a['result'])}{extra}</span>"
+    return f"<span class='tag {tone(a['result'])}'>{E(a['result'])}{extra}</span>"
 
 
 def _what(a):
@@ -167,9 +161,9 @@ def tab_html(con, uid, year, csrf=None, saved=None, univs=()) -> str:
                        f"<select name='result' aria-label='결과'>{opts}</select>"
                        f"<label class='ck'><input type='checkbox' name='registered' value='1'{' checked' if a['registered'] else ''}>등록</label>"
                        f"<label class='ck'><input type='checkbox' name='min_fail' value='1'{' checked' if a['min_fail'] else ''}>최저 못 맞춤</label>"
-                       "<button class='btn'>저장</button></form>")
+                       "<button class='btn sm'>저장</button></form>")
                 dele = (f"<form method='post' action='/applied/remove' style='margin:0'>{tok}<input type='hidden' name='id' value='{a['id']}'>"
-                        "<button class='lnk'>지우기</button></form>")
+                        "<button class='linkbtn'>지우기</button></form>")
             else:
                 act, dele = "", ""
             snap = (f"내신 {a['naesin']:.2f}" if a["naesin"] is not None else "") + (f" · 모의 {a['mock']:.1f}" if a["mock"] is not None else "")
@@ -194,7 +188,7 @@ def tab_html(con, uid, year, csrf=None, saved=None, univs=()) -> str:
         if gone:
             lis = "".join(f"<li>{E(a['period'])} · {E(a['univ'])} {E(a['dept'])} · {E(a['track'])} "
                           f"<form method='post' action='/applied/restore' style='display:inline'>{tok}<input type='hidden' name='id' value='{a['id']}'>"
-                          "<button class='lnk'>되살리기</button></form></li>" for a in gone)
+                          "<button class='linkbtn'>되살리기</button></form></li>" for a in gone)
             out += f"<details style='margin-top:10px'><summary class='sub'>지운 지원 {len(gone)}건</summary><ul>{lis}</ul></details>"
     return f"<div class='ap'>{out}</div>"
 
@@ -223,13 +217,13 @@ def class_html(members, apps, y, g, c, csrf=None, result=None) -> str:
     trs = ""
     for m in members:
         xs = apps.get(m["uid"], [])
-        chips = "".join(f"<span class='res {tone(a['result'])}' title='{E(a['period'])} · {E(a['track'])} · {E(a['result'])}'>{E(a['univ'])} {E(a['dept'])}"
+        chips = "".join(f"<span class='tag {tone(a['result'])}' title='{E(a['period'])} · {E(a['track'])} · {E(a['result'])}'>{E(a['univ'])} {E(a['dept'])}"
                         + (" ✓" if a["result"] in PASS else " ✕" if a["result"] == "불합격" else "") + ("®" if a["registered"] else "") + "</span>" for a in xs)
         trs += (f"<tr><td>{m['number']}</td><td class='l'><a href='/student?uid={quote(m['uid'])}#applied'><b>{E(m['name'])}</b></a></td>"
                 f"<td>{len([a for a in xs if a['period'] == '수시' and a['result'] != '지원 안 함'])}</td>"
                 f"<td class='l'><div class='apst'>{chips or '<span class=na>—</span>'}</div></td></tr>")
-    out += ("<div class='aplg'><span><i style='background:var(--navy)'></i>합격(✓)</span><span><i style='background:var(--tag)'></i>불합격(✕)</span>"
-            "<span><i style='background:var(--up-bg)'></i>1단계 합격</span><span><i style='background:var(--grid)'></i>결과 전</span><span>® 등록</span></div>"
+    out += ("<div class='aplg'><span><i style='background:var(--navy)'></i>합격(✓)</span><span><i style='background:var(--sunk)'></i>불합격(✕)</span>"
+            "<span><i style='background:var(--up-bg)'></i>1단계 합격</span><span><i style='border:1px solid var(--line)'></i>결과 전</span><span>® 등록</span></div>"
             f"<div class='tablewrap'><table><tr><th>번호</th><th class='l'>이름</th><th>수시 지원 수</th><th class='l'>지원한 곳</th></tr>{trs}</table></div>"
             "<p class='sub' style='margin-top:10px'>이름을 누르면 학생 카드의 '지원 · 결과' 탭으로 갑니다. 지원은 담임이 학생 카드에서 적습니다.</p>")
     return f"<div class='ap'>{out}</div>"
@@ -293,8 +287,8 @@ def summary_html(s, all_years) -> str:
             f"<div><b>{s['passed']}</b><span>한 곳 이상 합격한 학생</span></div><div><b>{a['min_fail']}</b><span>수능 최저를 못 맞춘 지원</span></div>"
             f"<div><b>{a['reg']}</b><span>등록</span></div></div>")
     head = ("<th>지원</th><th>합격</th><th>불합격</th><th>결과 전</th><th class='l'>나뉜 모습</th><th>합격률</th><th>합격 내신</th><th>불합격 내신</th><th>최저 못 맞춤</th><th>등록</th>")
-    lg = ("<div class='aplg'><span><i style='background:var(--navy)'></i>합격</span><span><i style='background:var(--rose)'></i>불합격</span>"
-          "<span><i style='background:var(--muted);opacity:.45'></i>결과 전</span></div>")
+    lg = ("<div class='aplg'><span><i style='background:var(--navy)'></i>합격</span><span><i style='background:var(--muted)'></i>불합격</span>"
+          "<span><i style='background:var(--line)'></i>결과 전</span></div>")
     mixed = (" <b class='down'>5등급제와 9등급제 내신이 섞여 있어 내신 가운데값을 그대로 견줄 수 없습니다. 해를 골라 보세요.</b>" if len(s["scales"]) > 1 else "")
     out += ("<h2>전형별</h2><p class='sub'>합격률은 결과가 나온 지원이 3건 이상일 때, 내신은 그 칸의 지원이 3건 이상일 때만 적습니다(가운데값, 지원을 적을 때의 내신 평균)."
             + mixed + f"</p>{lg}<div class='tablewrap'><table><tr><th class='l'>시기 · 전형</th>{head}</tr>"

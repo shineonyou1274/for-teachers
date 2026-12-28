@@ -243,8 +243,8 @@ def form_html(a, uid, year, csrf):
                 box = f"<textarea name='{k}' rows='2' maxlength='1000' aria-label='{E(t)}'>{E(v)}</textarea>"
             qs += f"<div class='q'><b>{E(t)}{' <span class=na>여러 개</span>' if kind == 'many' else ''}</b>{box}</div>"
         out += f"<fieldset><legend>{sec}</legend>{qs}</fieldset>"
-    return (f"<form method='post' action='/survey' class='sform'><input type='hidden' name='token' value='{E(csrf)}'><input type='hidden' name='uid' value='{E(uid)}'>"
-            f"<input type='hidden' name='year' value='{year}'>{out}<button class='btn' type='submit'>학생 조사 저장</button>"
+    return (f"<form method='post' action='/survey' class='sform' data-keep='학생 조사'><input type='hidden' name='token' value='{E(csrf)}'><input type='hidden' name='uid' value='{E(uid)}'>"
+            f"<input type='hidden' name='year' value='{year}'>{out}<button class='btn pri' type='submit'>학생 조사 저장</button>"
             "<span class='sub' style='margin-left:10px'>모두 비우고 저장하면 지워집니다.</span></form>"
             # 고른 동그라미를 한 번 더 누르면 풀린다(잘못 누른 답을 비울 수 있게)
             "<script>document.querySelectorAll('.sform input[type=radio]').forEach(r=>{r.addEventListener('mousedown',()=>{r._on=r.checked;});"
@@ -291,10 +291,10 @@ def paper(y, g, c, m=None):
 def print_html(y, g, c, members, each):
     base = f"/survey/print?y={y}&g={g}&c={c}"
     papers = "".join(paper(y, g, c, m) for m in members) if each else paper(y, g, c)
-    other = f"<a class='btn soft' href='{base}'>빈 양식 한 장</a>" if each else f"<a class='btn soft' href='{base}&each=1'>학생마다 이름 넣기({len(members)}명)</a>"
+    other = f"<a class='btn' href='{base}'>빈 양식 한 장</a>" if each else f"<a class='btn' href='{base}&each=1'>학생마다 이름 넣기({len(members)}명)</a>"
     return ("<div class='noprint' style='display:flex;justify-content:space-between;align-items:flex-end;gap:12px;flex-wrap:wrap;margin-bottom:10px'><div><h1>학생 조사 양식</h1>"
             "<p class='sub'>A4 한 장의 앞뒤입니다. 인쇄 창에서 '양면 인쇄'를 골라 주세요. 걷은 종이는 옮겨 적은 뒤 파쇄해 주세요.</p></div>"
-            f"<div style='display:flex;gap:8px'>{other}<button class='btn' type='button' onclick='window.print()'>인쇄하기</button></div></div>{papers}")
+            f"<div style='display:flex;gap:8px'>{other}<button class='btn pri' type='button' onclick='window.print()'>인쇄하기</button></div></div>{papers}")
 
 
 def class_html(con, y, g, c, members, csrf=None, result=None):
@@ -325,7 +325,7 @@ def class_html(con, y, g, c, members, csrf=None, result=None):
             "<div class='two'><div class='card'><b>종이로 받기</b><p class='sub'>양식을 뽑아 나누어 주고, 걷은 뒤 학생 카드나 엑셀에 옮겨 적습니다.</p>"
             f"<a class='btn' href='/survey/print?{q}'>양식 보기 · 인쇄</a></div>"
             "<div class='card'><b>엑셀로 한꺼번에 넣기</b><p class='sub'>우리 반 이름이 들어 있는 엑셀입니다. 빈칸은 이미 저장된 답을 지우지 않습니다.</p>"
-            f"<a class='btn soft' href='/survey/xlsx?{q}'>우리 반 엑셀 받기</a>{up}</div></div>"
+            f"<a class='btn' href='/survey/xlsx?{q}'>우리 반 엑셀 받기</a>{up}</div></div>"
             "<div class='tablewrap' style='margin-top:14px'><table><tr><th>번호</th><th class='l'>이름</th><th>지내는 곳</th><th class='l'>관심 분야 · 학과</th><th class='l'>전형</th><th class='l'>마지노선</th><th class='l'>지원 자격</th><th>상담</th></tr>"
             f"{trs}</table></div><p class='sub' style='margin-top:8px'>농어촌은 학생이 적은 답을 흔한 6년·12년 조건에 대 본 것입니다. 대학마다 조건이 다르니 서류와 모집요강으로 확인해 주세요.</p>")
 

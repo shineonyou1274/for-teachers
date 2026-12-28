@@ -55,6 +55,7 @@ import alumni  # noqa: E402
 import applied  # noqa: E402
 import board  # noqa: E402
 import courses  # noqa: E402
+import design  # noqa: E402
 import overview_html  # noqa: E402
 import records  # noqa: E402
 import stats  # noqa: E402
@@ -77,12 +78,12 @@ CSS = """
 @font-face{font-family:"Pretendard";font-weight:700;font-display:swap;src:local("Pretendard Bold"),url(/fonts/Pretendard-Bold.subset.woff2) format("woff2")}
 @font-face{font-family:"Noto Serif KR";font-weight:700;font-display:swap;src:local("Noto Serif KR Bold"),url(/fonts/NotoSerifKR-Bold.subset.woff2) format("woff2")}
 :root{--bg:#fbf8f6;--surface:#fff;--ink:#18233a;--ink-2:#4a5468;--muted:#656d7e;--line:#e6e0dc;--grid:#efeae6;
-  --accent:#c94f7c;--s1:#2f5bb0;--s2:#c94f7c;--tag:#f7e6ec;--tag-ink:#8a2f52;--warn-bg:#fff4e0;--warn-ink:#7a4a00;--up-bg:#e8eefa}
+  }
 @media (prefers-color-scheme: dark){:root:not([data-theme="light"]){--bg:#0f1420;--surface:#141a26;--ink:#eef1f7;--ink-2:#b8c0d0;
-  --muted:#8a93a6;--line:#2a3245;--grid:#222a3a;--accent:#e0608f;--s1:#5d8ae0;--s2:#e0608f;--tag:#3a1f2c;--tag-ink:#f2b3c9;
-  --warn-bg:#3a2d10;--warn-ink:#f3d79a;--up-bg:#1b2740}}
+  --muted:#8a93a6;--line:#2a3245;--grid:#222a3a;
+  }}
 :root[data-theme="dark"]{--bg:#0f1420;--surface:#141a26;--ink:#eef1f7;--ink-2:#b8c0d0;--muted:#8a93a6;--line:#2a3245;--grid:#222a3a;
-  --accent:#e0608f;--s1:#5d8ae0;--s2:#e0608f;--tag:#3a1f2c;--tag-ink:#f2b3c9;--warn-bg:#3a2d10;--warn-ink:#f3d79a;--up-bg:#1b2740}
+  }
 *{box-sizing:border-box}[hidden]{display:none!important}
 body{margin:0;background:var(--bg);color:var(--ink);font-family:"Pretendard","Apple SD Gothic Neo","Malgun Gothic","Noto Sans KR",sans-serif;line-height:1.6;
   -webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility}
@@ -111,7 +112,6 @@ th{color:var(--muted);font-weight:600;font-size:12px}td.l,th.l{text-align:left}t
 .facts li.down{background:var(--warn-soft);color:var(--warn-ink);font-weight:400}.facts li.up{background:var(--good-soft);color:var(--ink);font-weight:400}
 .facts li.info{background:transparent;border:1px solid var(--line);color:var(--ink-2)}
 .facts li b{font-weight:700;margin-right:6px}
-.pill{display:inline-block;font-size:12px;border-radius:99px;padding:1px 8px;background:var(--warn-soft);color:var(--warn-ink);font-weight:700}
 .classlist{display:flex;flex-wrap:wrap;gap:10px}.classlist a{display:block;padding:14px 18px;border:1px solid var(--line);border-radius:12px;background:var(--surface);text-decoration:none;color:var(--ink);min-width:150px}
 .classlist a span{display:block;color:var(--muted);font-size:12px}
 svg{display:block;width:100%;height:auto;overflow:visible}svg text{fill:var(--muted);font-size:10px;font-family:inherit}
@@ -120,8 +120,6 @@ svg{display:block;width:100%;height:auto;overflow:visible}svg text{fill:var(--mu
 .bar{height:8px;border-radius:4px;background:var(--grid);position:relative;margin:4px 0 2px}
 .bar i{position:absolute;left:0;top:0;bottom:0;border-radius:4px;background:var(--s1)}
 .bar u{position:absolute;top:-3px;bottom:-3px;width:2px;background:var(--accent)}
-.btn{font:inherit;font-size:14px;border:1px solid var(--line);border-radius:10px;background:var(--ink);color:var(--bg);padding:8px 14px;cursor:pointer;text-decoration:none;display:inline-block}
-a.btn{background:var(--surface);color:var(--ink)}
 .linkbtn{font:inherit;font-size:13px;border:0;background:none;color:var(--accent);cursor:pointer;padding:0 0 0 6px;text-decoration:underline;white-space:nowrap}
 textarea,input[type=text],input[type=password],input[type=date],select{font:inherit;font-size:14px;padding:8px 10px;border-radius:10px;border:1px solid var(--line);background:var(--surface);color:var(--ink);width:100%}
 form label{display:block;font-size:12px;color:var(--muted);margin:6px 0}
@@ -157,23 +155,18 @@ PHONE_CSS = """
 .notice{word-break:keep-all;overflow-wrap:break-word}
 .facts.prose li b{margin-right:0}
 .foot-note{word-break:keep-all;margin-top:48px;padding-top:12px;border-top:1px solid var(--line);font-size:12px;color:var(--muted)}
-.btn.danger,.linkbtn.danger{background:transparent;color:#b42318;border:1px solid #e9a8a1;border-radius:8px;padding:3px 9px;text-decoration:none;font-size:12.5px}
-.btn.soft{background:var(--surface);color:var(--ink);border:1px solid var(--line)}
 .scrollhint{position:relative}
 #mini{position:relative;display:flex;gap:6px 22px;flex-wrap:wrap;align-items:baseline;justify-content:center;margin-top:14px;padding:12px 96px;border-radius:12px;background:var(--navy-soft);font-size:14.5px}
 #mini b{font-variant-numeric:tabular-nums}#mini .linkbtn{position:absolute;right:16px;top:50%;transform:translateY(-50%);padding:0;color:var(--ink-2)}
 .sbs td{padding:5px 10px}.sbs tr.sbt td{border-top:1px solid var(--line);padding-top:9px}.sbs tr:not(.sbt) td{border-top:0;padding-bottom:9px}
 .sbs{border-bottom:1px solid var(--line)}.sbs .sbj{display:block;white-space:nowrap}.sbs .sbj small{font-size:11.5px;color:var(--muted)}
 .sbs .sbk{color:var(--muted);font-size:12px;width:1%}.sbs .sbn{color:var(--rose);font-size:16px;margin:0 2px}.sbs .sbm{color:var(--navy);font-weight:600}
-.slot{display:inline-block;border-radius:999px;padding:3px 11px;font-size:12.5px;font-weight:600}.slot.on{background:var(--navy);color:#fff}.slot.off{border:1.5px dashed var(--rose);color:var(--rose)}
 .my{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,320px),1fr));gap:12px}
 .my .card{padding:18px 20px}.my h3{font-family:"Noto Serif KR","Batang",serif;font-size:22px;margin:0}.my h3 small{font-family:"Pretendard",sans-serif;font-size:13px;color:var(--muted);font-weight:400;margin-left:8px}
 .my dl{display:grid;grid-template-columns:auto 1fr;gap:6px 14px;margin:12px 0 14px;font-size:14px}.my dt{color:var(--muted)}.my dd{margin:0;font-weight:600}
 .my dd.warn{color:var(--warn)}.my .go{display:flex;gap:6px;flex-wrap:wrap}
-a.btn.pri{background:var(--ink);color:var(--bg)}
 .btn,.classlist a,.tabbar button,.hm .nm{transition:background .12s,box-shadow .12s,border-color .12s,transform .12s}
 .classlist a:hover,.my .card:hover{border-color:var(--ink-2);box-shadow:0 2px 10px rgba(20,25,50,.07)}
-a.btn:hover{border-color:var(--ink-2)}
 :focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 .hero{text-align:center;padding:7vh 0 26px;border-bottom:1px solid var(--line);margin-bottom:22px}
 .hero .eyebrow{letter-spacing:.2em;font-weight:700;color:var(--accent);margin:0;font-size:13px}
@@ -210,6 +203,16 @@ a.btn:hover{border-color:var(--ink-2)}
 """
 
 
+# 쓰던 글 지키기: data-keep이 있는 칸에 저장하지 않은 글이 있으면, 다른 화면으로 가거나 다른 칸을 저장하기 전에 묻는다.
+KEEP_JS = """<script>(function(){const F=[...document.querySelectorAll('form[data-keep]')];let go=false;
+const val=f=>JSON.stringify([...new FormData(f)].filter(x=>typeof x[1]==='string'));
+F.forEach(f=>{f._v=val(f);});const dirty=f=>f.hasAttribute('data-dirty')||val(f)!==f._v;   // 썼다가 도로 지운 것은 묻지 않는다
+document.addEventListener('submit',e=>{if(e.defaultPrevented)return;const o=F.filter(f=>f!==e.target&&dirty(f));
+if(o.length&&!confirm("'"+o.map(f=>f.dataset.keep).join("', '")+"'에 저장하지 않은 글이 있습니다. 계속하면 그 글은 사라집니다. 계속할까요?")){e.preventDefault();return;}
+go=true;setTimeout(()=>{go=false;},4000);});
+window.addEventListener('beforeunload',e=>{if(!go&&F.some(dirty)){e.preventDefault();e.returnValue='';}});})();</script>"""
+
+
 def page(title, body, crumb="", user=None):
     where = ("암호화된 연결(https)로만 열립니다" if CLOUD else
              "학교 안에서만 열립니다" if SHARED else "이 컴퓨터 안에서만 열립니다")
@@ -233,9 +236,9 @@ def page(title, body, crumb="", user=None):
             "document.getElementById('backbar').hidden=false;document.getElementById('goback').addEventListener('click',function(){"
             "if(history.length>1&&document.referrer.indexOf(location.origin)===0)history.back();else location.href='/';});})();</script>")
     return f"""<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>{E(title)}</title><style>{CSS}{overview_html.CSS}{class_view.CSS}{family_letter.CSS}{brief.CSS}{visuals.CSS}{goals.CSS}{picked.CSS}{survey.CSS}{stats.CSS}{courses.CSS}{applied.CSS}{board.CSS}{univdata.CSS}{univlook.CSS}{guides.CSS}{schedule.CSS}{PHONE_CSS}</style></head><body>
+<title>{E(title)}</title><style>{CSS}{overview_html.CSS}{class_view.CSS}{family_letter.CSS}{brief.CSS}{visuals.CSS}{goals.CSS}{picked.CSS}{survey.CSS}{stats.CSS}{courses.CSS}{applied.CSS}{board.CSS}{univdata.CSS}{univlook.CSS}{guides.CSS}{schedule.CSS}{design.CSS}{PHONE_CSS}</style></head><body>
 <div class="top"><a class="brand" href="/">성적 상담실</a>{nav}{me or "<div class='me'><a href='/login'>선생님 로그인</a></div>"}</div>
-<div class="wrap">{back}{('<div class="crumb">' + crumb + '</div>') if crumb else ''}{body}
+<div class="wrap">{back}{('<div class="crumb">' + crumb + '</div>') if crumb else ''}{body}{KEEP_JS if ' data-keep=' in body else ''}
 <footer class="foot-note noprint">🔒 {where} · 누가 어느 학생 카드를 열었는지 기록됩니다</footer></div></body></html>"""
 
 
@@ -389,7 +392,7 @@ def naesin_html(con, uid, mock_exams):
             tds = "".join(f"<td>{_g(r['rounds'].get(k))}{_place(r.get('round_pos', {}).get(k))}</td>" for k in rounds)
             if off:
                 if r.get("official"):
-                    grade = (f"<b>{r['grade']}</b> <span class='na'>({r['takers'] if r['takers'] is not None else '—'})</span>"
+                    grade = (f"<b class='ng'>{r['grade']}</b> <span class='na'>({r['takers'] if r['takers'] is not None else '—'})</span>"
                              if r.get("grade") else
                              f"<span class='na'>없음{'(성취도만)' if r['pe_arts'] else '(교양)' if r.get('liberal') else ''}</span>")
                     tds += f"<td>{_g(r['total'])}</td><td>{_g(r.get('avg'))}</td><td>{r['achievement'] or '—'}</td><td>{grade}</td>"
@@ -399,7 +402,7 @@ def naesin_html(con, uid, mock_exams):
                 if "total" in r:
                     grade = ("<span class='na'>없음(체육·예술)</span>" if r["pe_arts"]
                              else f"<span class='na'>없음{'(교양)' if r.get('liberal') else '(성취도만)'}</span>" if not r.get("grade")
-                             else f"<b>{r['grade']}</b> <span class='na'>({r['takers']})</span>")
+                             else f"<b class='ng'>{r['grade']}</b> <span class='na'>({r['takers']})</span>")
                     stat = (f"<br><span class='na' style='font-size:11px;white-space:nowrap'>평균 {r['avg']:.1f}{_z(r.get('z'))}</span>"
                             if r.get("avg") is not None else "")
                     tds += f"<td>{r['sum']:g}</td><td>{r['total']}{stat}</td><td>{r['achievement'] or '—'}</td><td>{grade}</td>"
@@ -487,7 +490,7 @@ def opinions_html(con, user, pf, fs, y, sem, draft, tok, as_role):
     tl = ""
     for h in records.latest_opinions(con, uid):
         who = E(_role_label(h["kind"], h["subject"])) + (f" · {E(h['author'])}" if h["author"] else "")
-        old = " <span class='pill'>지난 학년</span>" if h["year"] < cur_year else ""
+        old = " <span class='tag'>지난 학년</span>" if h["year"] < cur_year else ""
         tl += (f"<li class='info'><b>고{grade_of.get(h['year'], '?')} {h['semester']}학기 · {who}</b>{old} "
                f"<span class='na'>{E(h['created_at'][:10])}</span><br><span style='white-space:pre-wrap'>{E(h['text'])}</span></li>")
     timeline = (f"<p class='sub' style='margin:4px 0'>고1부터 쌓인 의견입니다. 담임이 바뀌어도 그대로 이어집니다.</p>"
@@ -504,12 +507,12 @@ def opinions_html(con, user, pf, fs, y, sem, draft, tok, as_role):
         evid = "".join(f"<li class='{f['tone']}'><button type='button' class='ins' data-text='{E(f['text'])}'>넣기</button> {E(f['text'])}</li>"
                        for f in fs[:10]) or "<li class='info'>근거로 쓸 '눈에 띄는 점'이 없습니다.</li>"
         form = (f"<p class='sub' style='margin:12px 0 4px'><b>{E(_role_label(kind, subject))} 의견 쓰기</b> · {y}학년도 {sem}학기</p>{pick}"
-                f"<form method='post' action='/opinion'>{tok}<input type='hidden' name='year' value='{y}'><input type='hidden' name='semester' value='{sem}'>"
+                f"<form method='post' action='/opinion' data-keep='의견'{' data-dirty' if draft.get('_kind') == 'opinion' else ''}>{tok}<input type='hidden' name='year' value='{y}'><input type='hidden' name='semester' value='{sem}'>"
                 f"<input type='hidden' name='kind' value='{E(kind)}'><input type='hidden' name='subject' value='{E(subject or '')}'>"
                 f"<textarea id='op' name='text' rows='7' style='width:100%' placeholder='학생의 성장과 앞으로의 방향을 선생님의 말로 적어 주세요.'>{E(op_text)}</textarea>"
                 f"<div style='display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap'>"
                 f"<span class='sub' style='margin:0'>{'마지막 저장: ' + E(last['created_at'].replace('T', ' ')) if last else '아직 저장하지 않음'}</span>"
-                f"<button class='btn' type='submit'>의견 저장</button></div></form>"
+                f"<button class='btn pri' type='submit'>의견 저장</button></div></form>"
                 f"<p class='sub' style='margin:12px 0 4px'><b>근거로 쓸 수 있는 사실</b> · '넣기'를 누르면 의견 칸에 들어갑니다. 그대로 두지 말고 선생님 말로 다듬어 주세요.</p>"
                 f"<ul class='facts evid'>{evid}</ul>")
     hist_rows = records.opinion_history(con, uid)
@@ -530,7 +533,7 @@ def counsels_html(con, uid, edit_id, draft, tok, can_write):
     form = ""
     if can_write:
         form = (f"<p class='sub' style='margin:4px 0 8px'>{'기록을 고치는 중입니다.' if editing else '새 상담을 적습니다.'}</p>"
-                f"<form method='post' action='/counsel'>{tok}{('<input type=hidden name=id value=' + str(c['id']) + '>') if editing else ''}"
+                f"<form method='post' action='/counsel' data-keep='상담 기록'{' data-dirty' if draft.get('_kind') == 'counsel' else ''}>{tok}{('<input type=hidden name=id value=' + str(c['id']) + '>') if editing else ''}"
                 f"<div class='formgrid'><label>날짜<input type='date' name='day' value='{E(c['day'])}' required></label>"
                 f"<label>대상<select name='target'>{_opt(records.TARGETS, c['target'])}</select></label>"
                 f"<label>방법<select name='method'>{_opt(records.METHODS, c['method'])}</select></label>"
@@ -540,7 +543,7 @@ def counsels_html(con, uid, edit_id, draft, tok, can_write):
                 f"<label>약속한 것<textarea name='agreed' rows='2' placeholder='예: 수학 쉬운 문항 다시 풀기 노트 매주 확인'>{E(c['agreed'])}</textarea></label>"
                 f"<div style='display:flex;gap:8px;justify-content:flex-end'>"
                 f"{('<a class=btn href=/student?uid=' + quote(uid) + '#records>고치기 취소</a>') if editing else ''}"
-                f"<button class='btn' type='submit'>{'고친 내용 저장' if editing else '상담 기록 저장'}</button></div></form>")
+                f"<button class='btn pri' type='submit'>{'고친 내용 저장' if editing else '상담 기록 저장'}</button></div></form>")
     else:
         form = "<p class='sub' style='margin:4px 0 8px'>상담 기록은 지금 담임 선생님만 씁니다(읽기만 가능).</p>"
     lst = ""
@@ -843,8 +846,9 @@ def brief_paper(con, uid, user, pf, bare=False):
     see = accounts.can_see_counsels(con, user, uid)
     cs = records.counsels(con, uid) if see else None
     sv = survey.load(con, uid).get(pf["enrollments"][-1]["year"]) if see else None
+    had = picked.build(con, uid, parts[0], ov["mocks"], cs)
     return brief.render(pf, ov, fs, dg, cs, rows, records.targets(con, uid), cards,
-                        survey.hints(sv["a"], ov["mocks"]) if sv else (), bare=bare)
+                        survey.hints(sv["a"], ov["mocks"]) if sv else (), bare=bare, had=had if had["base"] and (had["rows"] or had["gone"]) else None)
 
 
 def view_brief(con, uid, user):
@@ -946,7 +950,7 @@ def view_student(con, uid, user, msg=None, term=None, edit_id=None, draft=None, 
     course = courses.html_(courses.build(con, naesin_view.student_naesin(con, uid), cur["grade"], goals.load(con, uid), sv_ans, rq, rs), uid, uploads.can_upload(user))
     hist = " → ".join(f"{e['year']} {e['hakbun']}" for e in pf["enrollments"])
     body = (f"<div style='display:flex;justify-content:space-between;align-items:flex-end;gap:12px;flex-wrap:wrap'><h1>{E(pf['name'])}</h1>"
-            f"<div class='pn'>{pn}<a class='btn' href='/brief?uid={quote(uid)}'>상담 한 장</a><a class='btn' href='/letter?uid={quote(uid)}'>가정 통신문</a></div></div><p class='sub' style='margin-top:8px'>{cur['year']}학년도 {cur['grade']}학년 {cur['class']}반 {cur['number']}번 · "
+            f"<div class='pn'>{pn}<a class='btn pri' href='/brief?uid={quote(uid)}'>상담 한 장</a><a class='btn' href='/letter?uid={quote(uid)}'>가정 통신문</a></div></div><p class='sub' style='margin-top:8px'>{cur['year']}학년도 {cur['grade']}학년 {cur['class']}반 {cur['number']}번 · "
             f"고유번호 {E(pf['uid'])} · 학번 이력 {E(hist)}</p>"
             f"<div id='hero'>{overview_html.verdict(ov)}{overview_html.kpis(ov)}{overview_html.top3(fs)}</div>{overview_html.mini(ov)}"
             + tabs_html([
@@ -1015,7 +1019,7 @@ def scope_card(con, tok):
             f"<form method='post' action='/admin/scope' style='margin-top:6px'>{tok}{opts}"
             "<p class='sub' style='margin:4px 0 8px'>관리자는 늘 전교생을 봅니다. 상담 기록은 범위와 상관없이 지금 담임·학년부장·관리자만 봅니다. "
             "새 학년도가 되면 선생님마다 그해 맡은 일을 더해야 새 학생이 보입니다.</p>"
-            "<button class='btn soft' type='submit'>바꾸기</button></form></div>")
+            "<button class='btn' type='submit'>바꾸기</button></form></div>")
 
 
 def school_card(con, tok):
@@ -1024,7 +1028,7 @@ def school_card(con, tok):
             f"<form method='post' action='/admin/school' style='margin-top:6px'>{tok}"
             f"<div style='display:flex;gap:10px;flex-wrap:wrap'><label style='flex:1 1 180px'>학교 이름<input type='text' name='name' maxlength='30' value='{E(sc['name'])}' placeholder='예: ○○고등학교'></label>"
             f"<label style='flex:2 1 280px'>한 줄 소개<input type='text' name='line' maxlength='80' value='{E(sc['line'])}' placeholder='비우면 기본 문구가 나옵니다'></label></div>"
-            "<button class='btn soft' type='submit' style='margin-top:8px'>저장</button></form></div>")
+            "<button class='btn' type='submit' style='margin-top:8px'>저장</button></form></div>")
 
 
 def view_admin(con, user, msg="", created=None, problems=None, pasted=""):
@@ -1057,7 +1061,7 @@ def view_admin(con, user, msg="", created=None, problems=None, pasted=""):
                       f"{u['name']} 선생님을 " + ("관리자에서 해제할까요?" if u["is_admin"] else "관리자로 지정할까요? 계정 관리와 상담 기록 열람 권한이 생깁니다."),
                       danger=bool(u["is_admin"]))
                 + f" <a href='/admin/audit?user_id={u['id']}' style='font-size:13px;padding-left:6px'>기록</a>")
-        state = ("<span class='pill'>막힘</span> " if not u["active"] else "") + ("<b>관리자</b> " if u["is_admin"] else "") + \
+        state = ("<span class='tag warn'>막힘</span> " if not u["active"] else "") + ("<b>관리자</b> " if u["is_admin"] else "") + \
                 ("<span class='na'>첫 로그인 전</span>" if u["must_change"] else "")
         out += (f"<tr{' style=opacity:.55' if not u['active'] else ''}><td class='l'><b>{E(u['name'])}</b><br><span class='na'>{E(u['login'])}</span></td>"
                 f"<td class='l' style='white-space:normal'><ul style='margin:0;padding-left:16px'>{jobs}</ul>{add_job}</td>"
@@ -1071,7 +1075,7 @@ def view_admin(con, user, msg="", created=None, problems=None, pasted=""):
             f"<div class='card'><b>선생님 한 명 더하기</b><form method='post' action='/admin/user/add'>{tok}"
             "<div class='formgrid'><label>아이디<input type='text' name='login' required autocomplete='off'></label>"
             "<label>이름<input type='text' name='name' required></label></div>"
-            "<div style='margin-top:8px'><button class='btn' type='submit'>계정 만들기</button></div></form>"
+            "<div style='margin-top:8px'><button class='btn pri' type='submit'>계정 만들기</button></div></form>"
             "<p class='sub' style='margin-top:8px'>임시 비밀번호가 화면에 한 번 나옵니다. 맡은 일은 아래 표에서 더합니다.</p></div>"
             f"<div class='card'><b>명단 붙여넣기</b><p class='sub' style='margin:4px 0'>엑셀에서 <code>아이디, 이름, 학년도, 구분, 학년, 반, 과목</code> "
             "칸을 머리말째 복사해 붙여 넣습니다. 한 줄에 맡은 일 하나. 이미 있는 아이디는 맡은 일만 더합니다.</p>"
@@ -1082,7 +1086,7 @@ def view_admin(con, user, msg="", created=None, problems=None, pasted=""):
             "<p class='sub' style='margin:4px 0 8px'>새 버전을 인터넷(GitHub)에서 받아 바꿉니다. 학생 자료는 보내지 않고, 성적 저장 파일은 그대로 둡니다. "
             "바꾼 뒤에는 성적 상담실 실행 창(검은 창)을 닫았다가 다시 켜야 적용됩니다.</p>"
             f"<form method='post' action='/admin/update' class='confirm' data-msg='새 버전을 받아 바꿀까요? 1분쯤 걸릴 수 있습니다.'>{tok}"
-            "<button class='btn soft' type='submit'>새 버전 받기</button></form></div>"
+            "<button class='btn' type='submit'>새 버전 받기</button></form></div>"
             f"<h2>선생님 계정 <span class='na' style='font-size:14px'>{len(accounts.users(con))}명</span></h2>"
             "<p class='sub'>'막기'를 누르면 그 선생님은 바로 로그아웃되고 다시 들어올 수 없습니다(기록은 남습니다). "
             "새 학년도가 되면 맡은 일을 새로 더하고, 지난 맡은 일은 그대로 두어도 됩니다.</p>"
@@ -1103,7 +1107,7 @@ def view_roster(con, user, msg=""):
             "확인 목록으로 돌려보냅니다. 그 학년도 성적을 넣기 전에만 할 수 있습니다.</p>"
             f"<form method='post' action='/admin/unlink' style='display:flex;gap:8px;flex-wrap:wrap;align-items:flex-end'>{tok}"
             "<label>학년도<input type='text' name='year' inputmode='numeric' required style='max-width:110px'></label>"
-            "<label>올해 학번<input type='text' name='hakbun' required style='max-width:130px'></label><button class='btn soft' type='submit'>떼기</button></form></details>")
+            "<label>올해 학번<input type='text' name='hakbun' required style='max-width:130px'></label><button class='btn' type='submit'>떼기</button></form></details>")
     if not rows:
         return page("명부 확인", body + "<div class='notice'>확인할 학생이 없습니다. 명부가 모두 이어졌습니다.</div>" + undo,
                     crumb="<a href='/classes'>반 고르기</a> › 관리자", user=user)
@@ -1311,8 +1315,8 @@ def upload_slots(con):
               f"대학 {ud['univs']}곳 · {ud['rows']}줄" if ud["rows"] else None, last("대입 자료"))]
     rows = ""
     for name, how, where, have, at in slots:
-        state = (f"<span class='slot on'>✓ 들어 있음</span><div class='na' style='font-size:12.5px;margin-top:3px'>{E(have)}" + (f" · {at} 올림" if at else "") + "</div>"
-                 if have else "<span class='slot off'>아직 안 올림</span>")
+        state = (f"<span class='tag good'>✓ 들어 있음</span><div class='na' style='font-size:12.5px;margin-top:3px'>{E(have)}" + (f" · {at} 올림" if at else "") + "</div>"
+                 if have else "<span class='tag todo'>아직 안 올림</span>")
         rows += f"<tr><td class='l'><b>{name}</b><div class='na' style='font-size:12.5px'>쓰이는 곳: {where}</div></td><td class='l' style='font-size:13px;white-space:normal;min-width:180px'>{how}</td><td class='l'>{state}</td></tr>"
     return ("<h2 style='margin-top:18px'>한 번 올려 두는 참고 자료 <span class='na' style='font-size:14px'>관리자</span></h2>"
             "<p class='sub'>성적 파일과 같은 자리(위 상자)에 끌어다 놓으면 됩니다. 내용이 바뀌면 다시 올리세요. 올릴 때마다 통째로 바뀝니다. 학생 이름은 저장하지 않습니다.</p>"
@@ -1376,7 +1380,7 @@ def view_upload(user, results=None, con=None):
                "이미 저장된 같은 시험 성적을 새 파일 내용으로 바꾸기 <span class='na'>(성적이 정정되었을 때만 · 관리자만)</span></label>"
                if user["is_admin"] else "<p class='sub' style='margin-top:10px'>이미 저장된 성적을 고쳐야 하면 관리자에게 새 파일로 바꿔 달라고 하세요.</p>")
             + 
-            "<div style='margin-top:12px'><button class='btn' type='submit' id='go'>올리기</button></div></form>"
+            "<div style='margin-top:12px'><button class='btn pri' type='submit' id='go'>올리기</button></div></form>"
             "<div class='card'><b>무엇을 올리나요?</b><ul class='facts prose' style='margin-top:8px'>"
             "<li class='info'><b>모의고사</b> 학교로 온 <b>개인별 성적통지표 PDF</b>(반별 파일 그대로). 문항별 정오와 세부영역까지 읽습니다.</li>"
             "<li class='info'><b>학생부</b> 나이스 <b>학교생활기록부 PDF</b>(반 전체를 한 파일로 출력해도 됩니다). <b>교과학습발달상황의 성적 표만</b> 읽고, "
@@ -1438,7 +1442,7 @@ def view_login(msg="", demo=False, next_="", carry=None):
             f"<input type='hidden' name='next' value='{E(next_)}'>"
             "<label>아이디<input type='text' name='login' autocomplete='username' required autofocus></label>"
             "<label>비밀번호<input type='password' name='password' autocomplete='current-password' required></label>"
-            "<div style='margin-top:10px'><button class='btn' type='submit'>들어가기</button></div></form>"
+            "<div style='margin-top:10px'><button class='btn pri' type='submit'>들어가기</button></div></form>"
             "<p class='sub' style='margin-top:10px'>비밀번호를 잊었으면 관리자(정보부장)에게 임시 비밀번호를 받으세요.</p></div></div>")
     return page("로그인", body)
 
@@ -1451,14 +1455,14 @@ def view_password(user, msg=""):
             "<label>지금 비밀번호<input type='password' name='old' autocomplete='current-password' required></label>"
             f"<label>새 비밀번호({accounts.MIN_PW}자 이상)<input type='password' name='new' autocomplete='new-password' required></label>"
             "<label>새 비밀번호 한 번 더<input type='password' name='new2' autocomplete='new-password' required></label>"
-            "<div style='margin-top:10px'><button class='btn' type='submit'>바꾸기</button></div></form></div>")
+            "<div style='margin-top:10px'><button class='btn pri' type='submit'>바꾸기</button></div></form></div>")
     return page("비밀번호 바꾸기", body, user=user)
 
 
 def view_error(code, text, user=None):
     head = {403: "요청을 받지 못했습니다", 404: "화면을 찾을 수 없습니다", 413: "파일이 너무 큽니다", 500: "처리하지 못했습니다"}.get(code, "요청이 잘못되었습니다")
-    return page(head, f"<h1>{head}</h1><p class='sub'>{E(text)}</p><p><a class='btn' href='/'>처음으로</a> "
-                "<button class='btn soft' type='button' onclick='history.back()'>앞 화면으로</button></p>", user=user)
+    return page(head, f"<h1>{head}</h1><p class='sub'>{E(text)}</p><p><a class='btn pri' href='/'>처음으로</a> "
+                "<button class='btn' type='button' onclick='history.back()'>앞 화면으로</button></p>", user=user)
 
 
 def view_kept(form, user, why="지금 다른 저장이 길어지고 있습니다. 쓴 글은 아래에 그대로 있습니다. 복사해 두고 잠시 뒤 다시 저장해 주세요."):
@@ -1471,7 +1475,7 @@ def view_kept(form, user, why="지금 다른 저장이 길어지고 있습니다
 
 def view_denied(user):
     return page("볼 수 없음", "<h1>볼 수 없는 화면입니다</h1><p class='sub'>이 화면은 맡은 일(담임·학년부장·관리자 등)에 따라 열립니다. "
-                "배정이 잘못되었으면 관리자(정보부장)에게 알려 주세요.</p><p><a class='btn' href='/'>처음으로</a></p>", user=user)
+                "배정이 잘못되었으면 관리자(정보부장)에게 알려 주세요.</p><p><a class='btn pri' href='/'>처음으로</a></p>", user=user)
 
 
 # ---------- 서버 ----------
@@ -1671,7 +1675,7 @@ def make_handler(db_path, sessions=None, demo=False):
                     out, uids = view_brief_all(con, user, y, g, c)
                     accounts.log(con, user["id"], "brief_all" if out else "class_denied", detail=f"{y}학년도 {g}학년 {c}반 상담 한 장 {len(uids)}명")
                 elif u.path in ("/letter", "/student", "/brief") and not insights.profile(con, q["uid"]):
-                    self._send(page("없음", "<h1>학생을 찾을 수 없습니다</h1><p><a class='btn' href='/'>처음으로</a></p>", user=user), 404)
+                    self._send(page("없음", "<h1>학생을 찾을 수 없습니다</h1><p><a class='btn pri' href='/'>처음으로</a></p>", user=user), 404)
                     return
                 elif u.path == "/letter":
                     out = view_letter(con, q["uid"], user)

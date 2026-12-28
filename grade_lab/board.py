@@ -83,9 +83,9 @@ def render(d, y, g, c, f="all", sort="") -> str:
     f = f if f in dict(FILTERS) else "all"
     tiles = (
         f"<div><b>{d['met']}<small>/{n}명</small></b><span>한 번 이상 만난 학생</span>{_bar(d['met'], n)}</div>"
-        f"<div><b>{n - d['met']}<small>명</small></b><span>아직 못 만난 학생</span>{_bar(n - d['met'], n, 'rose')}</div>"
+        f"<div><b>{n - d['met']}<small>명</small></b><span>아직 못 만난 학생</span>{_bar(n - d['met'], n, 'warn')}</div>"
         f"<div><b>{d['parent']}<small>/{n}명</small></b><span>학부모와 상담한 학생</span>{_bar(d['parent'], n)}</div>"
-        f"<div><b>{d['due']}<small>명</small></b><span>다음 확인일이 지난 학생</span>{_bar(d['due'], n, 'rose')}</div>"
+        f"<div><b>{d['due']}<small>명</small></b><span>다음 확인일이 지난 학생</span>{_bar(d['due'], n, 'warn')}</div>"
         f"<div><b>{d['total']}<small>번</small></b><span>올해 상담 기록</span></div>")
     counts = {"all": n, "none": n - d["met"], "due": d["due"], "long": d["long"]}
     chips = "".join(f"<a class='bdchip{' on' if k == f else ''}' href='/board?{q}&f={k}{'&sort=' + sort if sort else ''}'>{t} <b>{counts[k]}</b></a>" for k, t in FILTERS)
@@ -99,7 +99,7 @@ def render(d, y, g, c, f="all", sort="") -> str:
     for r in rows:
         m = r["m"]
         if not r["n"]:
-            last = "<span class='bdtag rose'>아직 못 만남</span>"
+            last = "<span class='tag todo'>아직 못 만남</span>"
         else:
             old = r["since"] > LONG
             last = (f"{E(r['last'][5:].replace('-', '.'))} <span class='{'bdold' if old else 'na'}'>"
@@ -107,9 +107,9 @@ def render(d, y, g, c, f="all", sort="") -> str:
         if r["next"] is None:
             nxt = "<span class='na'>—</span>"
         elif r["left"] < 0:
-            nxt = f"<span class='bdtag rose'>{-r['left']}일 지남</span>"
+            nxt = f"<span class='tag late'>{-r['left']}일 지남</span>"
         elif r["left"] <= 7:
-            nxt = f"<span class='bdtag warn'>{'오늘' if r['left'] == 0 else str(r['left']) + '일 뒤'}</span>"
+            nxt = f"<span class='tag warn'>{'오늘' if r['left'] == 0 else str(r['left']) + '일 뒤'}</span>"
         else:
             nxt = f"<span class='na'>{E(r['next'][5:].replace('-', '.'))}</span>"
         ticks = "".join(f"<i class='{'on' if r[k] else ''}' title='{t}{'' if r[k] else ' 아직'}'>{s}</i>"
@@ -132,21 +132,19 @@ def render(d, y, g, c, f="all", sort="") -> str:
 
 
 CSS = """
-.bdk b small{font-family:"Pretendard",sans-serif;font-size:13px;color:var(--muted);font-weight:400;margin-left:3px}
+.apk.bdk b{margin-top:0}
 .bdbar{display:block;height:6px;border-radius:99px;background:var(--grid);margin-top:8px;overflow:hidden}.bdbar i{display:block;height:100%;border-radius:99px;background:var(--s1)}
-.bdbar.rose i{background:var(--s2)}
+.bdbar.warn i{background:var(--warn)}
 .bdbarrow{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;margin:6px 0 10px}.bdbarrow>div{display:flex;gap:6px;flex-wrap:wrap}
-.bdchip{display:inline-block;padding:6px 12px;border:1px solid var(--line);border-radius:99px;background:var(--surface);color:var(--ink-2);text-decoration:none;font-size:13.5px}
-.bdchip b{margin-left:3px;color:var(--ink)}.bdchip.on{background:var(--ink);border-color:var(--ink);color:var(--bg)}.bdchip.on b{color:var(--bg)}
+.bdchip b{margin-left:3px;color:var(--ink)}.bdchip.on b{color:var(--bg)}
 .bd table{width:100%;border-collapse:collapse;font-size:14px}.bd th{font-size:12px;color:var(--muted);font-weight:600;padding:10px 12px;border-bottom:1px solid var(--line);white-space:nowrap}
 .bd td{padding:9px 12px;border-bottom:1px solid var(--grid);white-space:nowrap;vertical-align:middle}.bd tr:last-child td{border-bottom:0}.bd th,.bd td{text-align:center}.bd th:nth-child(2),.bd td:nth-child(2),.bd th:nth-child(5),.bd td:nth-child(5){text-align:left}
-.bdstrip{vertical-align:middle;display:inline-grid;grid-template-columns:repeat(12,20px);gap:3px}.bdstrip i{display:block;height:20px;border-radius:5px;background:var(--grid);font-style:normal;font-size:11px;line-height:20px;text-align:center;color:#fff;font-weight:700}
+.bdstrip{vertical-align:middle;display:inline-grid;grid-template-columns:repeat(12,20px);gap:3px}.bdstrip i{display:block;height:20px;border-radius:5px;background:var(--grid);font-style:normal;font-size:11px;line-height:20px;text-align:center;color:var(--on-navy);font-weight:700}
 .bdstrip i.s{background:var(--s1)}.bdstrip i.p{background:var(--s2)}.bdstrip i.now{box-shadow:0 0 0 2px var(--surface),0 0 0 3px var(--ink-2)}
 .bdstrip.hd i{background:none;color:var(--muted);font-weight:600;height:auto;line-height:1.2}
 .bdsq{display:inline-block;width:12px;height:12px;border-radius:3px;background:var(--grid);margin-right:5px;vertical-align:-1px}.bdsq.s{background:var(--s1)}.bdsq.p{background:var(--s2)}
 .bdsq.now{box-shadow:0 0 0 2px var(--surface),0 0 0 3px var(--ink-2)}
-.bdtag{display:inline-block;padding:2px 9px;border-radius:99px;font-size:12.5px;font-weight:600}.bdtag.rose{background:var(--tag);color:var(--tag-ink)}.bdtag.warn{background:var(--warn-bg);color:var(--warn-ink)}
-.bdold{color:var(--tag-ink);font-weight:600}
+.bdold{color:var(--warn);font-weight:600}
 .bdtick{display:inline-flex;gap:4px;align-items:center}.bdtick i{display:inline-block;width:22px;height:22px;border-radius:50%;border:1px dashed var(--line);color:var(--muted);font-style:normal;font-size:11px;line-height:20px;text-align:center}
 .bdtick i.on{border:1px solid var(--s1);background:var(--up-bg);color:var(--ink);font-weight:700}
 @media print{.bdstrip i.s,.bdstrip i.p{-webkit-print-color-adjust:exact;print-color-adjust:exact}}

@@ -225,8 +225,6 @@ def known(name) -> bool:
 CSS = """
 .uall{margin:0 0 12px;padding:12px 14px;border:1px solid var(--line);border-radius:12px;background:var(--surface)}
 .uall .row{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-top:8px}
-.uall button,.udata .chip2{font:inherit;font-size:13.5px;font-weight:600;padding:6px 12px;border-radius:99px;border:1px solid var(--line);background:var(--surface);color:var(--ink);cursor:pointer}
-.uall button[aria-pressed=true]{background:var(--ink);color:var(--surface);border-color:var(--ink)}
 .uall .names button{border-radius:9px;font-weight:500}.uall .names button.has{border-color:var(--navy);font-weight:700}
 .uall input,.ufind input,.ufind select{font:inherit;font-size:14px;padding:8px 12px;border:1px solid var(--line);border-radius:10px;background:var(--surface);color:var(--ink);width:auto;max-width:100%}
 .udata details{margin-top:8px}.udata summary{cursor:pointer;font-size:14px}
@@ -294,7 +292,7 @@ def lazy_html(pane: str) -> str:
     names = [n for n, _, p in univs() if p == pane]
     return "" if not names else ("<div class='udataload' style='margin-top:12px'><b>대입 자료</b> <span class='sub'>대학을 누르면 정시 인원, 지역인재, 농어촌 등의 표가 나옵니다.</span>"
                                     "<div style='display:flex;gap:6px;flex-wrap:wrap;margin-top:6px'>" + "".join(
-        f"<button type='button' class='btn soft' data-u='{E(n)}'>{E(n)}</button>" for n in names) + "</div><div class='udatabox'></div></div>")
+        f"<button type='button' class='btn' data-u='{E(n)}'>{E(n)}</button>" for n in names) + "</div><div class='udatabox'></div></div>")
 
 
 def finder_html() -> str:

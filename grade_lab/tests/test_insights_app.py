@@ -1,4 +1,5 @@
 """학생 카드(눈에 띄는 점)와 화면 검증. 실행:  python -m unittest discover -s grade_lab/tests -v"""
+import os
 import sqlite3
 import sys
 import tempfile
@@ -186,6 +187,25 @@ class StyleTest(unittest.TestCase):
         """반 통계 전체를 감싸는 .st를 다른 화면의 표시 모양이 덮으면 글이 줄바꿈되지 않고 옆으로 넘친다."""
         import univlook
         self.assertNotRegex(univlook.CSS, r"(?m)(^|[},])\s*\.st\b")
+
+    def test_one_set_of_parts(self):
+        """단추·딱지·색은 design.py 한 곳에서만 정한다. 다른 화면이 다시 정하면 모양이 갈라진다."""
+        import re
+        import glob
+        here = os.path.dirname(app.__file__)
+        for path in glob.glob(os.path.join(here, "*.py")):
+            name = os.path.basename(path)
+            if name == "design.py":
+                continue
+            with open(path, encoding="utf-8") as f:
+                text = f.read()
+            self.assertNotRegex(text, r"(?m)(^|[}])\s*\.(btn|tag)\{", name)
+            self.assertNotRegex(text, r"--(accent|s1|s2|tag|tag-ink|up-bg|warn-bg):", name)
+            self.assertIsNone(re.search(r"class='(pill|slot|res|bdtag|tag2)[ ']", text), name)
+
+    def test_unsaved_text_guard_only_where_needed(self):
+        self.assertIn("beforeunload", app.page("t", "<form data-keep='의견'></form>"))
+        self.assertNotIn("beforeunload", app.page("t", "<p>글</p>"))
 
 
 if __name__ == "__main__":

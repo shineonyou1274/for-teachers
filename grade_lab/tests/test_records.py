@@ -71,6 +71,14 @@ class Records(unittest.TestCase):
         self.assertEqual(due[0]["days_left"], 3)
         self.assertEqual(records.due_followups(self.con, [self.uid], today - timedelta(days=10)), [])
 
+    def test_followup_ends_when_met_again(self):
+        """확인일이 지난 뒤 다시 만나고 확인일을 비웠으면 '확인일 지남'에서 빠진다(상담 진행판과 같은 셈)."""
+        today = date(2026, 11, 28)
+        records.save_counsel(self.con, self.uid, counsel_form(day="2026-11-01", next_day="2026-11-20"))
+        self.assertEqual(records.due_followups(self.con, [self.uid], today)[0]["days_left"], -8)
+        records.save_counsel(self.con, self.uid, counsel_form(day="2026-11-25", next_day=""))
+        self.assertEqual(records.due_followups(self.con, [self.uid], today), [])
+
     def test_current_term(self):
         self.assertEqual(records.current_term(date(2026, 4, 1)), (2026, 1))
         self.assertEqual(records.current_term(date(2026, 11, 28)), (2026, 2))

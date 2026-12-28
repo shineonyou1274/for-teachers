@@ -20,7 +20,7 @@ E = lambda s: html.escape("" if s is None else str(s))  # noqa: E731
 CSS = """
 .pk table{font-size:14px}.pk td,.pk th{white-space:normal;word-break:keep-all;vertical-align:top;padding:9px 8px}.pk th.l,.pk td.l{text-align:left}
 .pk th:first-child{width:42%}.pk small{display:block;font-size:12px;color:var(--muted);line-height:1.5}.pk .day{white-space:nowrap}
-.pk .was{color:var(--muted)}.pk .new{display:inline-block;font-size:11.5px;font-weight:700;border-radius:99px;padding:1px 8px;margin-left:6px;background:var(--rose-soft);color:var(--rose-ink);white-space:nowrap}
+.pk .was{color:var(--muted)}
 .pk .sum{display:flex;gap:6px 18px;flex-wrap:wrap;margin:8px 0 4px;font-size:14px}.dock{position:fixed;right:20px;bottom:20px;z-index:20;display:flex;flex-direction:column;align-items:flex-end;gap:8px;max-width:calc(100vw - 28px)}
 .dockb{font:inherit;font-size:15px;font-weight:600;border:0;border-radius:99px;padding:12px 18px;background:var(--ink);color:var(--bg);cursor:pointer;box-shadow:0 6px 20px rgba(10,16,34,.28)}
 .dockb b{display:inline-block;min-width:22px;padding:1px 6px;margin-left:4px;border-radius:99px;background:var(--rose);color:var(--surface);font-size:13px;text-align:center}
@@ -205,6 +205,9 @@ else open(k==='open'&&$('#dockp').hidden);if(k==='close')$('.dockb').focus();});
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&$('#dockp')&&!$('#dockp').hidden){open(false);$('.dockb').focus();}});})();</script>"""
 
 
+NEW = " <span class='tag rose'>새로 담음</span>"
+
+
 def _day(s, year=None):
     y, m, d = s.split("-")
     return ("" if y == year else f"{y}년 ") + f"{int(m)}월 {int(d)}일"
@@ -234,6 +237,6 @@ def html_(d, year=None, can=True, admin=False) -> str:
         was = "" if not r["was"] else (f"<small class='was'>{E(d['prev'])} 모의와 같음</small>" if r["was"] == r["now"] else
                                        f"<small class='was'>{E(d['prev'])} 모의 때는 {E(r['was'])} → {arrow}</small>")
         trs += (f"<tr><td class='l'><button type='button' class='linkbtn' data-go='{E(r['univ'])}' style='padding:0;white-space:normal;text-align:left'><b>{E(r['title'])}</b></button>"
-                f"{'<span class=new>새로 담음</span>' if r['new'] else ''}<small>{E(r['sub'])}</small></td><td class='day'>{_day(r['since'], year)}</td><td class='l'>{E(r['now'])}{was}</td></tr>")
+                f"{NEW if r['new'] else ''}<small>{E(r['sub'])}</small></td><td class='day'>{_day(r['since'], year)}</td><td class='l'>{E(r['now'])}{was}</td></tr>")
     table = f"<table><tr><th class='l'>대학 · 전형</th><th>담은 날</th><th class='l'>수능 최저{'(' + E(d['last']) + ' 모의)' if d['last'] else ''}</th></tr>{trs}</table>" if trs else ""
     return head + top + table + log + "</div>"

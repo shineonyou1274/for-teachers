@@ -41,8 +41,6 @@ CSS = """
 .mx td.na{background:var(--sunk);color:var(--muted);font-weight:400;font-size:12px}
 .mx td.gap{min-width:8px;background:transparent}
 .mx tr.avg td.area{color:var(--muted)}
-.tag2{display:inline-block;font-size:11px;font-weight:700;padding:1px 7px;border-radius:99px;margin-left:6px;vertical-align:middle}
-.tag2.good{background:var(--good-soft);color:var(--good)} .tag2.weak{background:var(--warn-soft);color:var(--warn-ink)}
 .ramp{display:flex;gap:2px;align-items:center;font-size:11px;color:var(--muted);flex-wrap:wrap;margin-top:10px}
 .ramp span{width:20px;height:12px;border-radius:3px;display:inline-block}
 .sw{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:12px;margin-top:12px}
@@ -238,7 +236,7 @@ def matrix(o):
     head2 += f"<th></th><th>{E(lm['label']) if lm else '최근'}</th><th>최근 {len(recent)}회 평균</th></tr>"
     body = ""
     for a in overview.AREAS:
-        tag = "<span class='tag2 good'>강점</span>" if a in good else ("<span class='tag2 weak'>보완</span>" if a in weak else "")
+        tag = "<span class='tag good'>강점</span>" if a in good else ("<span class='tag warn'>보완</span>" if a in weak else "")
         tr = f"<tr><td class='area'>{a}{tag}</td>"
         for y in years:
             cols = [x for x in t if x["school_grade"] == y]

@@ -23,8 +23,7 @@ KINDS = (("입시", re.compile("수시|정시|성적\\s*통지|원서")),
          ("휴일", re.compile("삼일절|광복절|개천절|한글날|제헌절|성탄절|어린이날|현충일|석가탄신일|부처님|근로자|노동절|신정|설날|추석|연휴|휴일|휴업")))
 
 CSS = """
-.sc .scbar{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0 16px}.sc .scbar button{font:inherit;font-size:14px;border:1px solid var(--line);border-radius:99px;background:var(--surface);color:var(--ink);padding:7px 15px;cursor:pointer}
-.sc .scbar button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.sc .scbar{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0 16px}
 .sc .months{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr));gap:12px;align-items:start}
 .sc .months .card.now{border-color:var(--accent)}.sc .months h3{margin:0 0 6px;font-size:18px}
 .scl{list-style:none;margin:0;padding:0}.scl li{display:grid;grid-template-columns:104px 1fr auto;gap:4px 10px;padding:7px 0;border-top:1px solid var(--line);font-size:14px;line-height:1.5;word-break:keep-all}

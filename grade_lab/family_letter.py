@@ -88,6 +88,7 @@ CSS = """
   .paper{box-shadow:none;border-radius:0;margin:0;width:210mm;min-height:0}
   .paper [data-opt].off{display:none!important}
   .paper .note:empty::before{content:''}
+  .paper .note{outline:0}
   .paper .psec:has(.note:empty){display:none!important}
 }
 """
@@ -181,9 +182,11 @@ def render(con, pf, o, fs, dg, user):
     opts = "".join(f"<label><input type='checkbox' data-k='{k}'{' checked' if on else ''}> {E(t)}</label>" for k, t, on in OPTIONS)
     # 내용이 많아 A4(약 1120px)를 넘으면 글자·그래프를 함께 조금 줄여 한 장에 맞춘다(인쇄 직전에도 다시 맞춤)
     script = ("<script>(function(){const box=[...document.querySelectorAll('.opts input')];const P=document.getElementById('paper');"
-              "let pr=false;function fit(){P.style.zoom='';P.style.minHeight='0';const h=P.scrollHeight;P.style.minHeight='';let z=h>1110?Math.max(0.78,1110/h):1;"
+              "let pr=false;function fit(){const s=P.style;s.zoom=s.width='';s.minHeight='0';let z=1;"
+              # 줄인 만큼 종이 폭을 넓게 써서 오른쪽이 비지 않게 한다
+              "while(P.scrollHeight*z>1085&&z>.7){z=Math.round((z-.02)*100)/100;s.width=794/z+'px';}s.minHeight=z<1?1100/z+'px':'';"
               # 휴대전화에서는 종이 전체가 보이게 줄인다(인쇄할 때는 원래 크기)
-              "if(!pr&&innerWidth<=640)z=Math.min(z,P.parentNode.clientWidth/794);P.style.zoom=z<1?String(z):'';}"
+              "if(!pr&&innerWidth<=640)z*=Math.min(1,P.parentNode.clientWidth/794);P.style.zoom=z<1?String(z):'';}"
               "function sync(){box.forEach(b=>document.querySelectorAll(`[data-opt='${b.dataset.k}']`).forEach(s=>{s.classList.toggle('off',!b.checked);"
               "s.style.display=b.checked?'':'none';}));fit();}box.forEach(b=>b.addEventListener('change',sync));"
               "P.addEventListener('input',fit);window.addEventListener('beforeprint',()=>{pr=true;fit();});window.addEventListener('afterprint',()=>{pr=false;fit();});sync();})();</script>")
@@ -191,5 +194,5 @@ def render(con, pf, o, fs, dg, user):
             "인쇄 창에서 '배경 그래픽'을 켜면 색이 나옵니다. 담임 의견은 아래 종이에서 바로 고칠 수 있습니다(저장되지는 않습니다).</p></div>"
             f"<div class='rep'><aside class='card opts-col'><b>넣을 내용</b><div class='opts' style='margin-top:6px'>{opts}</div>"
             "<p class='sub' style='margin-top:10px'>상담 기록, 다른 학생과의 비교, 진학 추정은 넣지 않습니다.</p>"
-            "<button class='btn' type='button' onclick='window.print()' style='margin-top:8px;width:100%'>인쇄하기</button></aside>"
+            "<button class='btn pri' type='button' onclick='window.print()' style='margin-top:8px;width:100%'>인쇄하기</button></aside>"
             f"<div class='paper-wrap'>{paper}</div></div>{script}")

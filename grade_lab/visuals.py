@@ -38,13 +38,12 @@ CSS = """
 .ucmp td,.ucmp th{padding:7px 8px}.ucmp{border-bottom:1px solid var(--line)}.ucmp td{word-break:keep-all;overflow-wrap:break-word}.ucmp td[rowspan]:not([rowspan='1']){vertical-align:top}
 .ubox{display:flex;gap:8px;align-items:flex-end;margin-top:10px}.ubox label{flex:1 1 0;min-width:0;margin:0}.ubox .btn{white-space:nowrap}
 .ucmp td{white-space:normal;vertical-align:middle}.ucmp .dots{white-space:nowrap}.ucmp td.l{min-width:92px}.ucmp td.crit{min-width:170px}
-.ubar{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0}.ubar button{font:inherit;font-size:13.5px;font-weight:600;padding:6px 14px;border-radius:99px;border:1px solid var(--line);background:var(--surface);color:var(--ink);cursor:pointer}
-.ubar button[aria-pressed=true]{background:var(--ink);color:var(--surface);border-color:var(--ink)}
+.ubar{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0}
 .ucmp tr.pick td{background:var(--rose-soft)}.ucmp input{accent-color:var(--rose);width:17px;height:17px}
 .ucmp .uone:has(.ufold){cursor:pointer}.ucmp tbody tr:last-child td{border-bottom:1px solid var(--line)}.ucmp .umore td{background:var(--sunk)}.ucmp .umore tr.pick td{background:var(--rose-soft)}
 .ufold{font:inherit;font-size:12px;font-weight:600;border:1px solid var(--line);border-radius:99px;background:var(--surface);color:var(--ink-2);padding:1px 9px;cursor:pointer;white-space:nowrap}.ufold::after{content:" ▾"}.ufold[aria-expanded=true]::after{content:" ▴"}
 .uone.open .fo{display:none}
-.ufoldbar{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin:0 0 6px}.ufoldbar button{font:inherit;font-size:12.5px;border:1px solid var(--line);border-radius:99px;background:var(--surface);color:var(--ink);padding:4px 11px;cursor:pointer}.ufoldbar .sub{margin:0 0 0 4px}
+.ufoldbar{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin:0 0 6px}.ufoldbar .sub{margin:0 0 0 4px}
 .ucmp .nw{white-space:nowrap}.rfilter select,.rfilter input{width:auto;margin:0}.ucmp .ph{display:none}
 @media (max-width:640px){.ucmp .np{display:none}.ucmp .ph{display:block;font-size:12.5px}.ucmp td,.ucmp th{padding:6px 5px}.ucmp td.l{min-width:62px}.ucmp td.crit{min-width:128px}}
 .dots{display:inline-flex;gap:4px;vertical-align:middle}

@@ -135,6 +135,22 @@ class Web(unittest.TestCase):
         self.assertNotIn("/admin", h["math"])
         self.assertIn("href='/admin'", h["boss"])
 
+    def test_brief_shows_what_was_picked_by_last_counsel(self):
+        import brief
+        d = {"base": "2026-05-20", "talk": True, "prev": "고2 3월", "last": "고2 10월", "gone": ["경북대(관심 대학)"], "rows": [
+            {"title": "부산대", "sub": "관심 대학", "new": False, "move": 0, "was": "맞춤", "now": "맞춤"},
+            {"title": "경희대<b>", "sub": "관심 대학", "new": True, "move": 0, "was": None, "now": "수능 최저 없음"},
+            {"title": "충남대", "sub": "관심 대학", "new": False, "move": 1, "was": "최저 기준 2개 모두 못 맞춤 · 가장 가까운 것 4등급 모자람", "now": "최저 기준 2개 중 1개 맞춤"}]}
+        t, h = brief.had_table(d)
+        self.assertEqual(t, "지난 상담까지 담은 대학 · 5월 20일 뒤 달라진 점")
+        self.assertLess(h.index("충남대"), h.index("경희대"))                 # 달라진 것부터
+        for s in ("4등급 모자람", "2개 중 1개 맞춤", "가까워짐", "새로 담음", "그대로", "경북대(관심 대학)", "경희대&lt;b&gt;"):
+            self.assertIn(s, h)
+        many = brief.had_table(dict(d, rows=d["rows"] * 4))[1]
+        self.assertEqual(many.count("<tr"), 1 + brief.HELD)                      # 많아도 줄 수는 그대로
+        self.assertIn("그 밖에 9개", many)
+        self.assertNotIn("고2 3월", brief.had_table(dict(d, prev=None))[1])        # 그사이 새 모의가 없으면 견주지 않는다
+
     def test_brief_lists_only_nearest_rule(self):
         """기준이 열 개가 넘는 대학을 담아도 상담 한 장이 두 장이 되지 않게 전형마다 기준 하나만 적는다."""
         self.assertEqual(self.post(self.hr, "/target", {"uid": self.uid, "univ": "경상국립대", "memo": ""})[0], 303)

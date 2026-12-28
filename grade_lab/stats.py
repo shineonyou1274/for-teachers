@@ -320,7 +320,7 @@ def render(d, base):
         def line(r):
             w = 50 * min(abs(r["gap"]), span) / span
             cls = "lo" if r["gap"] <= -1 else "hi" if r["gap"] >= 1 else ""
-            rep = f"<span class='pill'>최근 {r['of']}회 중 {r['low']}회 낮음</span>" if r["low"] >= 2 else ""
+            rep = f"<span class='tag warn'>최근 {r['of']}회 중 {r['low']}회 낮음</span>" if r["low"] >= 2 else ""
             return (f"<div><span class='a'>{E(r['area'])}</span>{E(r['name'])} {rep}</div><div class='r na'>우리 반 {r['mine']:.0f}% · 전국 {r['nat']:.0f}%</div>"
                     f"<div class='dv' title='우리 반 {r['mine']:.1f}% · 전국 {r['nat']:.1f}%'>" + (f"<i class='{cls}' style='width:{w:.1f}%'></i>" if cls else "") + "</div>"
                     f"<div class='g {cls}'>{r['gap']:+.0f}%p</div>")
