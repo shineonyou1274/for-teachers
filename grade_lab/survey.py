@@ -1,4 +1,4 @@
-"""학생 조사(학기 초 신상 조사): 종이 양식 · 화면 입력 · 엑셀로 모아 넣기.
+"""학생 조사(학기 초 신상 조사): 종이 양식 · 화면 입력 · 엑셀로 모아 넣기 · 구글 설문 만들기.
 
 - 상담 기록과 같은 자료로 다룬다: 지금 담임·학년부장·관리자만 보고, 담임만 고친다.
 - 학생·학년도마다 답 한 벌만 둔다. 고치면 이전 답은 남기지 않고, 모두 비워 저장하면 지운다.
@@ -78,6 +78,7 @@ BY = {i[0]: i for i in ITEMS}
 MAX_FILE = 5 * 1024 * 1024
 NOTICE = ("이 조사는 상담에만 씁니다. 담임 선생님과 학년부장 선생님, 자료를 관리하는 선생님만 봅니다. 학년이 바뀌면 다음 담임 선생님이 이어서 봅니다. "
           "적고 싶지 않은 칸은 비워 두어도 되고, 나중에 고치거나 지워 달라고 할 수 있습니다.")
+QUAL_HELP = "쓸 수 있는 전형이 있는지 찾을 때 참고합니다. 모르면 비워 두고 집에서 여쭤 보세요. 적기 어려우면 선생님께 직접 말해도 됩니다."
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS surveys (          -- 학생 조사. 학생·학년도마다 한 벌(이전 답은 남기지 않는다)
   uid TEXT NOT NULL REFERENCES students(uid), school_year INTEGER NOT NULL,
@@ -97,6 +98,9 @@ CSS = """
 .sv .row .o{display:flex;flex-wrap:wrap;gap:0 13px}.sv .box{display:inline-block;width:10px;height:10px;border:1.2px solid #1a2140;border-radius:2px;margin-right:5px;vertical-align:-1px}
 .sv .row.long{min-height:104px}.sv .nt{font-size:11.5px;color:#4a5070;line-height:1.55;margin:8px 0 0}.sv .mk{font-size:10.5px;color:#7a7f98}
 .paper-wrap+.paper-wrap{margin-top:14px}
+.gf{margin-top:14px}.gf h2{margin:0 0 6px}.gf ol{margin:0;padding-left:22px}.gf li{margin:5px 0}.gf details{margin-top:14px}
+.gfh{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:12px 0 6px}.gfcode{width:100%;height:210px;font:12.5px/1.6 Consolas,"D2Coding",monospace;white-space:pre;overflow:auto;resize:vertical}
+.gfpv{display:flex;gap:9px;align-items:flex-start;margin:14px 0 0;color:var(--ink);cursor:pointer}.gfpv input{width:auto;margin:5px 0 0}.gfpv small{display:block;color:var(--muted);font-size:13px}
 @media print{.sv{break-after:page}.paper-wrap:last-of-type .sv{break-after:auto}.paper-wrap+.paper-wrap{margin-top:0}}
 """
 
@@ -279,7 +283,7 @@ def paper(y, g, c, m=None):
         for _, t, kind, opts in xs:
             o = "".join(f"<span><i class='box'></i>{E(x)}</span>" for x in opts or ())
             rows += (f"<div class='row{' long' if kind == 'long' else ''}'><span>{E(t)}{' <span class=mk>여러 개 가능</span>' if kind == 'many' else ''}</span><span class='o'>{o}</span></div>")
-        extra = ("<p class='mk' style='margin:2px 0 0'>쓸 수 있는 전형이 있는지 찾을 때 참고합니다. 모르면 비워 두고 집에서 여쭤 보세요. 적기 어려우면 선생님께 직접 말해도 됩니다.</p>"
+        extra = (f"<p class='mk' style='margin:2px 0 0'>{QUAL_HELP}</p>"
                  if sec.startswith("지원 자격") else "")
         sides[1 if sides[1] or sec == BACK else 0].append(f"<div class='psec'><h5>{sec}</h5>{extra}{rows}</div>")
     who = (f"{g}학년 {c}반 {m['number']}번 <b>{E(m['name'])}</b>" if m else f"{g}학년 {c}반 <span class='ln' style='width:34px'></span>번 이름 <span class='ln' style='width:96px'></span>")
@@ -322,7 +326,9 @@ def class_html(con, y, g, c, members, csrf=None, result=None):
           f"<input type='hidden' name='token' value='{E(csrf)}'><input type='hidden' name='y' value='{y}'><input type='hidden' name='g' value='{g}'><input type='hidden' name='c' value='{c}'>"
           "<input type='file' name='file' accept='.xlsx' required aria-label='학생 조사 엑셀' style='width:auto;flex:1 1 220px'><button class='btn' type='submit'>엑셀 넣기</button></form>")
     return (f"<h1>{g}학년 {c}반 학생 조사</h1><p class='sub'>{y}학년도 · {len(members)}명 중 <b>{done}명</b> 저장 · 지금 담임·학년부장·관리자만 봅니다.</p>{res}"
-            "<div class='two'><div class='card'><b>종이로 받기</b><p class='sub'>양식을 뽑아 나누어 주고, 걷은 뒤 학생 카드나 엑셀에 옮겨 적습니다.</p>"
+            "<div class='grid'><div class='card'><b>구글 설문으로 받기</b><p class='sub'>학생이 휴대전화로 답합니다. 받은 결과 엑셀을 이 화면의 '엑셀 넣기'로 그대로 넣습니다.</p>"
+            f"<a class='btn' href='/survey/form?{q}'>설문 만들기</a></div>"
+            "<div class='card'><b>종이로 받기</b><p class='sub'>양식을 뽑아 나누어 주고, 걷은 뒤 학생 카드나 엑셀에 옮겨 적습니다.</p>"
             f"<a class='btn' href='/survey/print?{q}'>양식 보기 · 인쇄</a></div>"
             "<div class='card'><b>엑셀로 한꺼번에 넣기</b><p class='sub'>우리 반 이름이 들어 있는 엑셀입니다. 빈칸은 이미 저장된 답을 지우지 않습니다.</p>"
             f"<a class='btn' href='/survey/xlsx?{q}'>우리 반 엑셀 받기</a>{up}</div></div>"
@@ -424,3 +430,113 @@ def from_xlsx(con, y, members, data, author_id=None) -> dict:
         else:
             same += 1
     return {"title": f"{len(uids)}명의 답을 저장했습니다." + (f" {same}명은 바뀐 것이 없습니다." if same else ""), "problems": problems, "uids": uids}
+
+
+# ---------- 구글 설문 ----------
+
+# 답이 구글에도 저장되므로 처음에는 빼 두는 문항(상담 때 직접 묻는다)
+PRIVATE = ("merit", "equal", "q_other", "worry")
+FORM_NOTICE = NOTICE.replace("적고 싶지 않은 칸은", "답은 구글에 먼저 저장되며, 선생님이 상담 자료로 옮긴 뒤 지웁니다. 적고 싶지 않은 칸은")
+FORM_KIND = {"one": ("하나", "객관식 질문"), "many": ("여러 개", "체크박스"), "text": ("짧은 글", "단답형"), "long": ("긴 글", "장문형")}
+FORM_JS = """// 학생 조사 구글 설문 만들기
+// 위쪽의 [실행]을 누르면 설문과 결과 시트가 내 구글 드라이브에 만들어집니다.
+
+const 설문_제목 = @@제목@@;
+
+// 국가유공자, 고른기회, 그 밖의 지원 자격, 고민을 묻는 문항입니다.
+// false이면 빼고 만듭니다. 이 내용은 상담 때 직접 묻는 편이 좋습니다.
+const 민감한_문항도_넣기 = false;
+
+const 안내 = @@안내@@;
+
+// 문항 제목과 보기는 성적 상담실과 글자까지 같아야 합니다. 고치지 마세요.
+// [종류, 문항, 보기, 민감한 문항인지]
+const 묶음들 = [
+@@문항@@
+];
+
+function 설문_만들기() {
+  const form = FormApp.create(설문_제목);
+  form.setTitle(설문_제목).setDescription(안내);
+  form.setCollectEmail(false);
+
+  const 숫자만 = FormApp.createTextValidation()
+    .setHelpText("학번을 숫자로만 적어 주세요.")
+    .requireTextMatchesPattern("^[0-9]+$").build();
+  form.addTextItem().setTitle("학번").setRequired(true).setValidation(숫자만);
+  form.addTextItem().setTitle("이름").setRequired(true);
+
+  묶음들.forEach(function (b) {
+    const qs = b.문항.filter(function (q) { return 민감한_문항도_넣기 || !q[3]; });
+    if (!qs.length) return;
+    const page = form.addPageBreakItem().setTitle(b.묶음);
+    if (b.도움말) page.setHelpText(b.도움말);
+    qs.forEach(function (q) {
+      if (q[0] === "하나") form.addMultipleChoiceItem().setTitle(q[1]).setChoiceValues(q[2]);
+      else if (q[0] === "여러 개") form.addCheckboxItem().setTitle(q[1]).setHelpText("여러 개를 고를 수 있습니다.").setChoiceValues(q[2]);
+      else if (q[0] === "긴 글") form.addParagraphTextItem().setTitle(q[1]);
+      else form.addTextItem().setTitle(q[1]);
+    });
+  });
+
+  const sheet = SpreadsheetApp.create(설문_제목 + " 결과");
+  form.setDestination(FormApp.DestinationType.SPREADSHEET, sheet.getId());
+  try { form.setPublished(true); } catch (e) {}       // 예전 방식의 설문은 만들자마자 열려 있습니다.
+
+  console.log("학생에게 줄 주소: " + form.getPublishedUrl());
+  console.log("설문 고치는 주소: " + form.getEditUrl());
+  console.log("결과 시트 주소: " + sheet.getUrl());
+}
+"""
+
+
+def gform_script(title) -> str:
+    """구글 Apps Script에 붙여 넣는 글. 문항은 SECTIONS에서 만들므로 앱의 조사와 늘 같다."""
+    j = lambda x: json.dumps(x, ensure_ascii=False)  # noqa: E731
+    rows = []
+    for sec, xs in SECTIONS:
+        rows.append(f"  {{묶음: {j(sec)}, 도움말: {j(QUAL_HELP if sec.startswith('지원 자격') else '')}, 문항: [")
+        rows += [f"    [{j(FORM_KIND[kind][0])}, {j(t)}, {j(list(opts or ()))}, {j(k in PRIVATE)}]," for k, t, kind, opts in xs]
+        rows.append("  ]},")
+    return FORM_JS.replace("@@제목@@", j(title)).replace("@@안내@@", j(FORM_NOTICE)).replace("@@문항@@", "\n".join(rows))
+
+
+def gform_text() -> str:
+    """손으로 붙여 넣을 때 쓰는 문항 모음(민감한 문항은 뺀다)."""
+    out = ["[설문 설명]", FORM_NOTICE, "", "학번", "(종류: 단답형, 필수)", "", "이름", "(종류: 단답형, 필수)", ""]
+    for sec, xs in SECTIONS:
+        out += [f"■ {sec}", ""]
+        for k, t, kind, opts in xs:
+            if k not in PRIVATE:
+                out += [t, f"(종류: {FORM_KIND[kind][1]})", *(opts or ()), ""]
+    return "\n".join(out)
+
+
+def gform_html(y, g, c) -> str:
+    title = f"{y}학년도 {g}학년 {c}반 학생 조사"
+    back = f"/survey?y={y}&g={g}&c={c}"
+    names = ", ".join(BY[k][1].split("(")[0] for k in PRIVATE)
+    box = lambda i, label, text: (f"<div class='gfh'><b>{label}</b><button class='btn pri' type='button' data-copy='{i}'>복사하기</button><span class='sub' role='status' id='{i}-m'></span></div>"  # noqa: E731
+                                  f"<textarea id='{i}' class='gfcode' readonly spellcheck='false' aria-label='{label}'>{E(text)}</textarea>")
+    return (f"<h1>구글 설문으로 받기</h1><p class='sub'>아래 글을 한 번 붙여 넣으면 '{E(title)}' 설문과 결과 시트가 선생님의 구글 드라이브에 만들어집니다. 앱은 구글에 아무것도 보내지 않습니다.</p>"
+            "<div class='notice'><b>먼저 확인해 주세요.</b> 학생의 답이 구글에도 저장됩니다. 학교 개인정보 담당 선생님께 써도 되는지 확인해 주세요.</div>"
+            "<div class='card gf'><h2>1. 설문 만들기</h2><ol>"
+            "<li>구글에 로그인하고 <a href='https://script.google.com' target='_blank' rel='noopener noreferrer'>script.google.com</a>에서 <b>새 프로젝트</b>를 누릅니다.</li>"
+            "<li>적혀 있는 글을 모두 지우고, 아래 글을 복사해 붙여 넣은 뒤 저장합니다.</li>"
+            "<li>위쪽의 <b>실행</b>을 한 번 누릅니다. 권한을 물으면 허용합니다. '확인하지 않은 앱'이라고 나오면 '고급'을 눌러 계속합니다.</li>"
+            "<li>아래쪽 실행 기록에 나온 '학생에게 줄 주소'를 학생에게 보냅니다. 로그인하지 않은 창에서 열리는지 먼저 봐 주세요.</li></ol>"
+            f"<label class='gfpv'><input type='checkbox' id='gf-priv'><span>민감한 문항도 넣기<small>{E(names)}. 상담 때 직접 묻는 편이 좋아 빼 두었습니다.</small></span></label>"
+            + box("gf-js", "붙여 넣을 글", gform_script(title)) +
+            f"<details><summary class='sub'>학교 계정에서 '실행'이 막힐 때: 문항을 손으로 붙여 넣기</summary><p class='sub'>제목을 붙여 넣고 종류를 고른 뒤, 첫 번째 보기 칸에 보기 여러 줄을 한꺼번에 붙여 넣습니다.</p>{box('gf-tx', '문항 모음', gform_text())}</details></div>"
+            "<div class='card gf'><h2>2. 답을 앱에 넣기</h2><ol>"
+            "<li>결과 시트에서 <b>파일 › 다운로드 › Microsoft Excel(.xlsx)</b>을 누릅니다.</li>"
+            f"<li><a href='{back}'>우리 반 학생 조사</a>에서 <b>엑셀 넣기</b>로 그 파일을 넣습니다. 학번과 이름이 명부와 맞는 학생만 저장됩니다.</li>"
+            "<li>저장된 것을 확인한 뒤 설문 응답, 결과 시트, 내려받은 엑셀을 지웁니다.</li></ol>"
+            "<p class='sub'>문항 제목과 보기를 고치면 앱이 그 답을 알아보지 못합니다.</p></div>" + FORM_COPY)
+
+
+FORM_COPY = """<script>(function(){const js=document.getElementById('gf-js'),pv=document.getElementById('gf-priv');
+const set=()=>{js.value=js.value.replace(/(민감한_문항도_넣기 = )(true|false)/,(_,a)=>a+pv.checked);};pv.addEventListener('change',()=>{set();document.getElementById('gf-js-m').textContent='';});set();
+document.querySelectorAll('[data-copy]').forEach(b=>b.addEventListener('click',async()=>{const t=document.getElementById(b.dataset.copy),m=document.getElementById(b.dataset.copy+'-m');let ok=false;
+try{await navigator.clipboard.writeText(t.value);ok=true;}catch(e){t.focus();t.select();try{ok=document.execCommand('copy');}catch(e2){}}
+m.textContent=ok?'복사했습니다.':'글을 골라 두었습니다. Ctrl+C를 눌러 주세요.';}));})();</script>"""

@@ -1,5 +1,6 @@
 """관심 전형 카드와 학생 조사. 모두 가상 자료."""
 import io
+import json
 import sys
 import unittest
 from pathlib import Path
@@ -11,6 +12,7 @@ import openpyxl  # noqa: E402
 
 import admissions as ad  # noqa: E402
 import goals  # noqa: E402
+import insights  # noqa: E402
 import store  # noqa: E402
 import survey  # noqa: E402
 import test_records  # noqa: E402
@@ -66,6 +68,17 @@ class Survey(unittest.TestCase):
             self.assertIn(x, h)
         self.assertEqual(survey.hints(survey.clean({"skill": ["없음"], "merit": "아니요", "equal": "해당 없음", "q_other": ["없음"]})), [])
 
+    def test_google_form_follows_the_survey(self):
+        js, tx = survey.gform_script("2학년 1반 학생 조사"), survey.gform_text()
+        self.assertNotIn("@@", js)
+        self.assertIn("민감한_문항도_넣기 = false;", js)              # 처음에는 민감한 문항을 뺀다
+        rows = [json.loads(x.strip().rstrip(",")) for x in js.splitlines() if x.startswith("    [\"")]
+        self.assertEqual([(r[1], r[2]) for r in rows], [(t, list(o or ())) for _, t, _, o in survey.ITEMS])
+        self.assertEqual([r[1] for r in rows if r[3]], [t for k, t, *_ in survey.ITEMS if k in survey.PRIVATE])
+        for k, t, *_ in survey.ITEMS:
+            self.assertEqual(t in tx.splitlines(), k not in survey.PRIVATE)
+        self.assertIn("구글에 먼저 저장", js)
+
     def test_options_have_no_comma(self):
         for k, t, kind, opts in survey.ITEMS:
             self.assertFalse(any("," in o for o in opts or ()), t)
@@ -103,7 +116,7 @@ class Web(unittest.TestCase):
                 h = self.get(who, p)[1]
                 self.assertNotIn("비밀고민", h)
                 self.assertNotIn("학생 조사", h)
-            for p in ("/survey", "/survey/print", "/survey/xlsx"):
+            for p in ("/survey", "/survey/print", "/survey/xlsx", "/survey/form"):
                 self.assertEqual(self.get(who, f"{p}?y=2026&g=2&c=1")[0], 403)
         self.assertNotIn("비밀고민", self.get(self.hr, f"/letter?uid={self.uid}")[1])   # 가정으로 나가는 종이에는 없다
         self.assertEqual(self.get(self.hr, "/survey?y=2026&g=2&c=2")[0], 403)       # 옆 반
@@ -111,6 +124,20 @@ class Web(unittest.TestCase):
         self.assertIn("학년도가 바뀌었", self.post(self.hr, "/survey", {**f, "year": "2025"})[1])
         self.assertEqual(self.post(self.hr, "/survey", {"uid": self.uid, "year": "2026"})[0], 303)   # 모두 비우면 지운다
         self.assertNotIn("비밀고민", self.get(self.hr, f"/student?uid={self.uid}")[1])
+
+    def test_google_result_sheet_is_read(self):
+        con = store.connect(self.db)
+        ms = insights.class_members(con, 2026, 2, 1)
+        m = ms[-1]
+        wb = openpyxl.Workbook()
+        wb.active.append(["타임스탬프", "학번", "이름", survey.BY["home"][1], survey.BY["place"][1]])
+        wb.active.append(["2026-03-05 오전 9:00", int(m["hakbun"]), m["name"], "기숙사", "학교 자습실, 집"])
+        b = io.BytesIO()
+        wb.save(b)
+        self.assertEqual(survey.from_xlsx(con, 2026, ms, b.getvalue())["uids"], [m["uid"]])
+        self.assertEqual(survey.load(con, m["uid"])[2026]["a"]["place"], ["학교 자습실", "집"])
+        survey.save(con, m["uid"], 2026, {})
+        con.close()
 
     def test_xlsx_round_trip(self):
         con = store.connect(self.db)

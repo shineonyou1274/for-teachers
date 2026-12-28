@@ -805,6 +805,12 @@ def view_survey(con, y, g, c, user, members, result=None, form_only=None):
     return page(f"{g}학년 {c}반 학생 조사", survey.class_html(con, y, g, c, members, user["csrf"] if can else None, result), crumb + "학생 조사", user=user, bar=classbar.bar(y, g, c, "survey", True))
 
 
+def view_survey_form(y, g, c, user):
+    base = f"y={y}&g={g}&c={c}"
+    crumb = f"<a href='/classes'>반 고르기</a> › <a href='/class?{base}'>{g}학년 {c}반</a> › <a href='/survey?{base}'>학생 조사</a> › 구글 설문"
+    return page("구글 설문으로 받기", survey.gform_html(y, g, c), crumb, user=user, bar=classbar.bar(y, g, c, "survey", True))
+
+
 def tabs_html(groups, open_, note=""):
     """학생 카드의 자료를 묶음 → 화면 두 줄로 고른다. groups: [(묶음, 작은 설명, [(이름, 제목, 내용)])]. 주소 끝 #이름 으로 바로 열 수 있다."""
     groups = [(t, h, [x for x in xs if x]) for t, h, xs in groups]
@@ -1885,7 +1891,7 @@ def make_handler(db_path, sessions=None, demo=False):
                 elif u.path == "/stats":
                     out = view_stats(con, int(q["y"]), int(q["g"]), int(q["c"]), user)
                     accounts.log(con, user["id"], "class" if out else "class_denied", detail=f"{int(q['y'])}학년도 {int(q['g'])}학년 {int(q['c'])}반 통계")
-                elif u.path in ("/survey", "/survey/print", "/survey/xlsx"):
+                elif u.path in ("/survey", "/survey/print", "/survey/xlsx", "/survey/form"):
                     y, g, c = int(q["y"]), int(q["g"]), int(q["c"])
                     ms = survey_members(con, user, y, g, c)
                     where = f"{y}학년도 {g}학년 {c}반"
@@ -1896,6 +1902,8 @@ def make_handler(db_path, sessions=None, demo=False):
                         accounts.log(con, user["id"], "survey_file", detail=where)
                         self._file(survey.to_xlsx(con, y, ms), f"{g}학년{c}반_학생조사_{y}.xlsx")
                         return
+                    elif u.path == "/survey/form":
+                        out = view_survey_form(y, g, c, user)
                     elif u.path == "/survey":
                         out = view_survey(con, y, g, c, user, ms)
                         accounts.log(con, user["id"], "survey_view", detail=where)
