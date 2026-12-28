@@ -105,6 +105,19 @@ class Web(unittest.TestCase):
         self.assertNotIn("지난 상담", card(other))
         self.assertNotIn("4월 17일", card(other))
 
+    def test_tells_why_others_cannot_pick(self):
+        con = sqlite3.connect(self.db)
+        con.execute("DELETE FROM goals")
+        con.execute("DELETE FROM targets")
+        con.commit()
+        con.close()
+        why = "지금 담임 선생님만"
+        h = {k: self.get(w, f"/student?uid={self.uid}")[1].split("id='picked'")[1].split("id='goals'")[0] for k, w in (("hr", self.hr), ("math", self.math), ("boss", self.boss))}
+        self.assertNotIn(why, h["hr"])
+        self.assertIn(why, h["math"])
+        self.assertNotIn("/admin", h["math"])
+        self.assertIn("href='/admin'", h["boss"])
+
     def test_brief_lists_only_nearest_rule(self):
         """기준이 열 개가 넘는 대학을 담아도 상담 한 장이 두 장이 되지 않게 전형마다 기준 하나만 적는다."""
         self.assertEqual(self.post(self.hr, "/target", {"uid": self.uid, "univ": "경상국립대", "memo": ""})[0], 303)

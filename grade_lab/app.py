@@ -922,7 +922,7 @@ def view_student(con, uid, user, msg=None, term=None, edit_id=None, draft=None, 
     utable = visuals.univ_table(urows, tg["univs"], bool(al.get("total")), form)
     can_write = accounts.can_write_counsels(con, user, uid)
     gcards = goals.html_(goals.build(goals.load(con, uid), adm, urows, ov["mocks"]), uid, user["csrf"] if can_write else None, saved)
-    pcard = picked.html_(picked.build(con, uid, adm, ov["mocks"], records.counsels(con, uid) if accounts.can_see_counsels(con, user, uid) else None))
+    pcard = picked.html_(picked.build(con, uid, adm, ov["mocks"], records.counsels(con, uid) if accounts.can_see_counsels(con, user, uid) else None), can=can_write, admin=bool(user["is_admin"]))
     surv, sv_ans, ap_tab = [], None, []
     if accounts.can_see_counsels(con, user, uid):
         sv_ans = next((v["a"] for v in survey.load(con, uid).values()), None)

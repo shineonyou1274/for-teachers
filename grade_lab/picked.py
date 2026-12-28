@@ -163,13 +163,16 @@ def _day(s, year=None):
     return ("" if y == year else f"{y}년 ") + f"{int(m)}월 {int(d)}일"
 
 
-def html_(d, year=None) -> str:
-    """year: 이해의 날짜는 달과 날만 적는다."""
+def html_(d, year=None, can=True, admin=False) -> str:
+    """year: 이해의 날짜는 달과 날만 적는다. can: 담을 수 있는 선생님(지금 담임)인지. 아니면 왜 못 담는지 적는다."""
     year = year or str(date.today().year)
     log = "".join(f"<li><b>{_day(day, year)}</b> " + " · ".join([f"담음 {E(', '.join(a))}"] * bool(a) + [f"뺌 {E(', '.join(b))}"] * bool(b)) + "</li>" for day, (a, b) in d["log"])
     log = f"<details><summary>담고 뺀 기록 {len(d['log'])}일</summary><ul style='margin:6px 0 0;padding-left:18px'>{log}</ul></details>" if d["log"] else ""
     head = f"<div class='card pk' id='picked' style='margin-top:12px'><b>담은 대학</b> <span class='na'>{len(d['rows'])}</span>"
     if not d["rows"] and not d["gone"]:
+        if not can:
+            how = " 담임을 맡고 있으면 <a href='/admin'>관리자 화면</a>에서 자기 이름 줄의 '맡은 일 더하기'로 담임을 넣어 주세요." if admin else " 담임을 맡고 있으면 관리자에게 담임으로 넣어 달라고 하세요."
+            return head + f"<p class='sub' style='margin:4px 0 0'>아직 담은 대학이 없습니다. 담는 것은 이 반의 지금 담임 선생님만 할 수 있어, 이 계정에는 담는 칸이 보이지 않습니다.{how}</p>{log}</div>"
         return head + ("<p class='sub' style='margin:4px 0 0'>아직 담은 대학이 없습니다. 상담하면서 아래 '관심 전형'에 담거나 표의 '관심' 칸에 표시해 저장하면 여기에 모이고, "
                        f"다음 상담 때 달라진 점이 나옵니다.</p>{log}</div>")
     what = "지난 상담" if d["talk"] else "지난번에 고친 날"
