@@ -40,6 +40,7 @@ import goals  # noqa: E402
 import guides  # noqa: E402
 import running  # noqa: E402
 import univdata  # noqa: E402
+import univlook  # noqa: E402
 import insights  # noqa: E402
 import brief  # noqa: E402
 import visuals  # noqa: E402
@@ -222,7 +223,7 @@ def page(title, body, crumb="", user=None):
             "document.getElementById('backbar').hidden=false;document.getElementById('goback').addEventListener('click',function(){"
             "if(history.length>1&&document.referrer.indexOf(location.origin)===0)history.back();else location.href='/';});})();</script>")
     return f"""<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>{E(title)}</title><style>{CSS}{overview_html.CSS}{class_view.CSS}{family_letter.CSS}{brief.CSS}{visuals.CSS}{goals.CSS}{survey.CSS}{stats.CSS}{courses.CSS}{applied.CSS}{board.CSS}{univdata.CSS}{guides.CSS}{PHONE_CSS}</style></head><body>
+<title>{E(title)}</title><style>{CSS}{overview_html.CSS}{class_view.CSS}{family_letter.CSS}{brief.CSS}{visuals.CSS}{goals.CSS}{survey.CSS}{stats.CSS}{courses.CSS}{applied.CSS}{board.CSS}{univdata.CSS}{univlook.CSS}{guides.CSS}{PHONE_CSS}</style></head><body>
 <div class="top"><a class="brand" href="/">성적 상담실</a>{nav}{me or "<div class='me'><a href='/login'>선생님 로그인</a></div>"}</div>
 <div class="wrap">{back}{('<div class="crumb">' + crumb + '</div>') if crumb else ''}{body}
 <footer class="foot-note noprint">🔒 {where} · 누가 어느 학생 카드를 열었는지 기록됩니다</footer></div></body></html>"""

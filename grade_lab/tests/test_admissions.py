@@ -155,6 +155,7 @@ class Convert(unittest.TestCase):
         import univinfo as ui
         real = json.loads(ui.FILE.read_text(encoding="utf-8"))["rows"]
         self.assertEqual(ui.problems(real), [])                      # 출처 없는 내용은 싣지 않는다
+        self.assertEqual(ui.table_html(["건국대"]).count("data-kind="), len(real))     # 그림으로 바꿔도 글과 출처는 하나도 빠지지 않는다
         row = {"univ": "가나대", "kind": "open", "what": "자유전공", "text": "<b>설명", "src": "가짜 문서 1쪽", "pane": "고려대"}
         self.assertEqual(len(ui.problems([row, dict(row, src=""), dict(row, kind="x")])), 2)
         self.assertIn("확인된 것 없음: 계약학과", ui.pane_html("서울대"))
@@ -175,6 +176,32 @@ class Convert(unittest.TestCase):
                 self.assertNotIn("확인된 것 없음", h)
                 self.assertNotIn("가나대", ui.pane_html("연세대"))
                 self.assertEqual(tb.count("data-kind="), 1)
+
+    def test_univ_look_matches_text(self):
+        """그림의 값은 univ_info.json의 글에 근거가 있어야 한다."""
+        import re
+
+        import univinfo as ui
+        import univlook as ul
+        look, rows = ul.load(), ui.load()["rows"]
+        text = lambda k, f: " ".join(r["text"] + r["what"] for r in rows if r["kind"] == k and f(r))  # noqa: E731
+        nums = lambda s: set(re.findall(r"\d+(?:\.\d+)?", s))  # noqa: E731
+        for u, c in look["campus"].items():
+            t = text("campus", lambda r: ui.pane(r) == u or r["univ"] == u)  # noqa: B023
+            self.assertTrue(t, u)
+            self.assertLessEqual(nums(c["note"] + c["double"][1] + c["move"][1]), nums(t), u)
+            self.assertIn(c["type"], ("branch", "one"))
+            self.assertEqual(c["type"] == "branch", any(a[2] == "분교" for a in c["at"]), u)
+            self.assertEqual(c["type"] == "branch", "법적 분교" in t or "본·분교 체제" in t, u)
+        self.assertEqual({u for u, c in look["campus"].items() if c["type"] == "branch"}, {"연세대", "고려대", "한양대", "동국대", "건국대"})
+        for u, d in look["double"].items():
+            t = text("double", lambda r: r["univ"] == u)  # noqa: B023
+            self.assertTrue(t, u)
+            if d["cap"] and d["cap"] < 100:
+                self.assertRegex(t, rf"{d['cap']}%", u)
+            self.assertLessEqual({n for n in nums(d["gnote"]) | nums(d["mnote"]) if "." in n or int(n) > 4}, nums(t), u)
+        both = {r["univ"] for r in rows if r["kind"] == "double"}
+        self.assertEqual(set(look["double"]), both)
 
     def test_cut_data_loaded(self):
         rows = ad.load_cuts()

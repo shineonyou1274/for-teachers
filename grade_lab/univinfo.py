@@ -20,6 +20,7 @@ from pathlib import Path
 from urllib.parse import quote, unquote, urlsplit
 
 import alumni
+import univlook
 
 FILE = Path(__file__).parent / "admissions" / "univ_info.json"
 E = lambda s: html.escape("" if s is None else str(s))  # noqa: E731
@@ -99,7 +100,7 @@ def _card(rows, u) -> str:
                  f"<ul style='margin:4px 0 0;padding-left:18px;font-size:13.5px'>{lis}</ul></details>")
     tail = [f"찾아보았으나 확인된 것 없음: {' · '.join(none)}"] * bool(none) + [f"아직 자료 없음: {' · '.join(wait)}"] * bool(wait)
     return ("<div class='card adm' style='margin-top:12px'><h4>대학 알아 두기</h4>"
-            "<p class='sub' style='margin:2px 0 0'>갈래를 누르면 펼쳐집니다. 해마다 바뀌므로 지원 전에 모집요강과 학칙을 다시 확인해 주세요.</p>" + body
+            "<p class='sub' style='margin:2px 0 0'>갈래를 누르면 펼쳐집니다. 해마다 바뀌므로 지원 전에 모집요강과 학칙을 다시 확인해 주세요.</p>" + univlook.campus_html(u) + univlook.double_html(u) + body
             + "".join(f"<p class='sub' style='margin:6px 0 0'>{x}</p>" for x in tail) + "</div>")
 
 
@@ -108,24 +109,94 @@ def name_html(name: str, base) -> str:
     return _card([r for r in load()["rows"] if base(r["univ"]) == name], name)
 
 
+def _li(r, u=None) -> str:
+    """글 한 줄과 출처. u와 다른 이름(분교 등)이면 앞에 적는다."""
+    return (f"<li data-kind='{r['kind']}'><b>{E(r['univ']) + ' · ' if r['univ'] != u else ''}{E(r['what'])}</b>{_tag(r)}<br>{E(r['text'])}"
+            f"<div class='src'>{_src(r)}</div></li>")
+
+
+def _more(rs, u, label="자세한 설명과 출처") -> str:
+    return f"<details><summary>{label} {len(rs)}건</summary><ul class='src-l'>{''.join(_li(r, u) for r in rs)}</ul></details>" if rs else ""
+
+
+def _campus(rows, by, picks) -> str:
+    look, used, out = univlook.load(), set(), univlook.legend()
+    for t, title in (("branch", "분교가 따로 있는 대학"), ("one", "한 대학에 캠퍼스가 여럿인 대학")):
+        us = sorted((u for u, c in look["campus"].items() if c["type"] == t and u in by), key=lambda u: u not in picks)
+        used |= set(us)
+        cards = "".join(f"<div class='ucard{' pick' if u in picks else ''}' data-name='{E(u)}'><div class='hd'><b>{E(u)}</b><span class='sub'>{E(look['campus'][u]['note'])}</span></div>"
+                        + univlook.cmap(look["campus"][u]) + univlook.moves(look["campus"][u]) + _more(by[u], u) + "</div>" for u in us)
+        out += f"<div class='grp'><h5>{title} <span class='sub'>{len(us)}곳</span></h5><div class='ugrid'>{cards}</div></div>" if us else ""
+    one = [u for u in look["single"] if u in by]
+    if one:
+        chips = "".join(f"<span data-name='{E(u)}'{' class=pick' if u in picks else ''}>{E(u)}</span>" for u in one)
+        out += (f"<div class='grp'><h5>캠퍼스가 하나인 대학 <span class='sub'>{len(one)}곳</span></h5><div class='one'>{chips}</div>"
+                + _more([r for u in one for r in by[u]], None) + "</div>")
+    return out + _cards({u: rs for u, rs in by.items() if u not in used and u not in one}, picks)
+
+
+def _double(rows, by, picks) -> str:
+    look, trs, rest = univlook.load()["double"], "", {}
+    names = {}
+    for r in rows:
+        names.setdefault(r["univ"], []).append(r)
+    for u, rs in names.items():
+        if u not in look:
+            rest[u] = rs
+            continue
+        on = pane(rs[0]) in picks or u in picks
+        trs += (f"<tr data-name='{E(u)}'{' class=pick' if on else ''}><td><b>{E(u)}</b>{_more(rs, u, '설명')}</td>{univlook.double_cells(look[u])}</tr>")
+    table = ("<p class='sub' style='margin:0 0 8px'>파란 칸 하나가 한 학기이고, 막대는 입학정원 가운데 전과로 받을 수 있는 가장 큰 비율입니다. '둘째 전공이나 심화전공'은 둘 가운데 하나를 꼭 이수한다는 뜻입니다. 학과마다 조건이 다르니 가고 싶은 학과는 따로 확인해 주세요.</p>"
+             "<table class='dbl'><tr><th>대학</th>" + "".join(f"<th>{h}</th>" for h in univlook.HEAD) + f"</tr>{trs}</table>") if trs else ""
+    return table + _cards(rest, picks)
+
+
+def _pill(r) -> str:
+    t = r.get("tag")
+    c = {"유형1": " t1", "유형2": " t2", "감축": "", "폐지·중단": ""}.get(t, " t2")
+    return f"<span class='pill{c}'>{E(t)}</span> " if t else ""
+
+
+def _cards(by, picks) -> str:
+    """그림이 따로 없는 갈래: 대학마다 카드 하나. 제목만 먼저 보이고 누르면 설명과 출처가 나온다."""
+    if not by:
+        return ""
+    return "<div class='ugrid'>" + "".join(
+        f"<div class='ucard{' pick' if u in picks else ''}' data-name='{E(u)}'><div class='hd'><b>{E(u)}</b></div>" + "".join(
+            f"<details class='uitem' data-kind='{r['kind']}'><summary>{_pill(r)}<b>{E(r['univ']) + ' · ' if r['univ'] != u else ''}{E(r['what'])}</b></summary>"
+            f"<p>{E(r['text'])}</p><div class='src'>{_src(r)}</div></details>" for r in rs) + "</div>" for u, rs in by.items()) + "</div>"
+
+
+INTRO = {"open": "유형1은 거의 모든 학과에서, 유형2는 계열이나 단과대학 안에서 전공을 고릅니다.",
+         "teacher": "주황색 표시는 교직 이수 인원이 줄거나 없어지는 곳입니다.",
+         "contract": "파란 표시는 연계한 기업이나 기관입니다. 입학이 곧 입사는 아니니 조건을 눌러 확인해 주세요."}
+
+
 def table_html(picks=()) -> str:
     """대학 비교 카드의 '대학 정보' 보기: 한 갈래씩 골라 대학끼리 견준다. 관심 대학이 맨 위로 온다."""
     d = load()
-    rows = sorted(d["rows"], key=lambda r: (pane(r) not in picks, r["univ"] != "공통"))
+    rows = sorted((r for r in d["rows"] if r["univ"] != "공통"), key=lambda r: pane(r) not in picks)
     first = next((k for k in KINDS if any(r["kind"] == k for r in rows)), "campus")
-    trs = "".join(f"<tr data-kind='{r['kind']}' data-name='{E(r['univ'])}'{' class=pick' if pane(r) in picks else ''}><td class='l'><b>{E(r['univ'])}</b></td>"
-                  f"<td class='l' style='white-space:normal;min-width:0'><b>{E(r['what'])}</b>{_tag(r)}<br>{E(r['text'])}<div class='na' style='font-size:11.5px'>{_src(r)}</div></td></tr>" for r in rows)
-    opts = "".join(f"<option value='{k}'{' selected' if k == first else ''}>{t}</option>" for k, t in KINDS.items())
-    return ("<p class='sub' style='margin:2px 0 8px'>대학마다 다른 점을 갈래별로 견줍니다. '공통'은 여러 대학에 두루 해당하는 설명입니다. 해마다 바뀔 수 있으니 지원 전에 모집요강과 학칙을 다시 확인해 주세요."
+    secs = ""
+    for k in KINDS:
+        rs, by = [r for r in rows if r["kind"] == k], {}
+        for r in rs:
+            by.setdefault(pane(r) or r["univ"], []).append(r)
+        draw = {"campus": _campus, "double": _double}.get(k)
+        intro = f"<p class='sub' style='margin:0 0 8px'>{INTRO[k]}</p>" if k in INTRO else ""
+        body = (draw(rs, by, picks) if draw else intro + _cards(by, picks)) if rs else "<p class='sub'>아직 자료가 없습니다.</p>"
+        common = [r for r in d["rows"] if r["univ"] == "공통" and r["kind"] == k]
+        more = f"<div style='margin-top:14px;font-size:13px'>{_more(common, '공통', '여러 대학에 두루 해당하는 설명')}</div>"
+        secs += f"<section class='uk' data-k='{k}'{'' if k == first else ' hidden'}>{body}{more if common else ''}</section>"
+    btns = "".join(f"<button type='button' data-k='{k}' aria-pressed='{str(k == first).lower()}'>{t}</button>" for k, t in KINDS.items())
+    return ("<p class='sub' style='margin:2px 0 8px'>해마다 바뀔 수 있으니 지원 전에 모집요강과 학칙을 다시 확인해 주세요."
             + (f" 마지막으로 고친 날 {E(d['updated'])}." if d.get("updated") else "") + "</p>"
-            "<div class='ifilter' style='display:flex;gap:8px;flex-wrap:wrap;margin-bottom:8px'>"
-            f"<select data-f='kind' aria-label='갈래' style='width:auto;max-width:100%'>{opts}</select>"
-            "<input type='search' data-f='name' aria-label='대학 이름' placeholder='대학 이름' style='max-width:170px;font:inherit;font-size:14px;padding:8px 12px;border:1px solid var(--line);border-radius:10px;background:var(--surface);color:var(--ink)'><span class='sub' id='icount' style='align-self:center'></span></div>"
-            f"<div style='overflow:auto;max-height:560px'><table class='ucmp uinfo'><tr><th class='l'>대학</th><th class='l'>내용</th></tr>{trs}</table></div>"
-            "<script>(function(){const k=document.querySelector('.ifilter [data-f=kind]'),n=document.querySelector('.ifilter [data-f=name]'),rs=[...document.querySelectorAll('.uinfo tr[data-kind]')];"
-            "function go(){let c=0;rs.forEach(r=>{const ok=r.dataset.kind===k.value&&r.dataset.name.includes(n.value.trim());r.hidden=!ok;c+=ok;});"
-            "const any=rs.some(r=>r.dataset.kind===k.value);document.getElementById('icount').textContent=any?c+'건':'아직 자료가 없습니다';}"
-            "k.addEventListener('input',go);n.addEventListener('input',go);go();})();</script>")
+            f"<div class='kbar' role='group' aria-label='갈래'>{btns}<input type='search' aria-label='대학 이름' placeholder='대학 이름'><span class='sub' id='icount' role='status'></span></div>{secs}"
+            "<script>(function(){const bar=document.querySelector('.kbar'),bs=[...bar.querySelectorAll('button')],n=bar.querySelector('input'),ss=[...document.querySelectorAll('section.uk[data-k]')];"
+            "function go(){const q=n.value.trim();let c=0;ss.forEach(s=>{if(s.hidden)return;s.querySelectorAll('[data-name]').forEach(e=>{const ok=e.dataset.name.includes(q);e.hidden=!ok;c+=ok;});"
+            "s.querySelectorAll('.grp').forEach(g=>g.hidden=!g.querySelector('[data-name]:not([hidden])'));});document.getElementById('icount').textContent=q?(c?c+'곳':'찾는 대학이 없습니다'):'';}"
+            "bs.forEach(b=>b.addEventListener('click',()=>{bs.forEach(x=>x.setAttribute('aria-pressed',x===b));ss.forEach(s=>s.hidden=s.dataset.k!==b.dataset.k);go();}));"
+            "n.addEventListener('input',go);n.addEventListener('keydown',e=>{if(e.key==='Enter')e.preventDefault();});})();</script>")
 
 
 if __name__ == "__main__":
