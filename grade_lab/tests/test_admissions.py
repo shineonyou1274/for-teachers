@@ -226,6 +226,34 @@ class Convert(unittest.TestCase):
         both = {r["univ"] for r in rows if r["kind"] == "double"}
         self.assertEqual(set(look["double"]), both)
 
+    def test_southeast_univs(self):
+        """부산·울산·경남 대학: 원문에서 옮긴 기준 몇 가지를 값으로 확인한다."""
+        import univdata
+        here = [(n, p) for n, ar, p in univdata.univs() if "부산·울산·경남" in ar]
+        self.assertEqual([n for n, p in here if not p], [])                     # 권역의 모든 대학에 자세한 탭이 있다
+        for n, _ in here:
+            self.assertEqual(ad.UNIVS.count(univdata.alumni.pane_of(n)), 1, n)
+        for u in ("동아대", "국립창원대", "신라대"):
+            self.assertTrue(all("2028" in g["src"] for g in ad.RULES if g["univ"] == u), u)
+        self.assertEqual(univdata.alumni.pane_of("부산가톨릭대학교"), "부산가톨릭대")      # 부산대로 묶이지 않는다
+        self.assertEqual(univdata.alumni.pane_of("창원대학교"), "국립창원대")
+
+        def ok(univ, name, unit, **k):
+            m = {"국어": 5, "수학": 5, "영어": 5, "사회": 5, "과학": 5, "한국사": 1, **k}
+            return ad.judge(rule_of(name, unit, univ), m)[0]
+        self.assertEqual(ad.rule_text(rule_of("지역인재전형", "그 밖", "경성대")), "국·수·영·탐 중 1개 5등급 이내")
+        self.assertTrue(ok("경성대", "지역인재전형", "그 밖"))
+        self.assertFalse(ok("동아대", "교과성적우수자·교과진로우수자전형", "인문"))
+        self.assertTrue(ok("동아대", "교과성적우수자·교과진로우수자전형", "인문", 사회=4))
+        self.assertTrue(ok("동아대", "지역인재종합전형", "의예", 국어=1, 수학=1, 사회=2, 과학=3))      # 탐구 2.5는 2로 버림
+        self.assertFalse(ok("동의대", "일반고교과전형", "한의예", 국어=1, 수학=2, 사회=2, 과학=3))      # 여기는 버리지 않는다
+        self.assertFalse(ok("국립한국해양대", "교과성적우수자전형", "해사", 국어=1, 영어=5, 수학=5))      # 국어는 세지 않는다
+        self.assertTrue(ok("국립부경대", "교과성적우수인재·지역혁신인재전형", "자연계", 수학=4, 영어=4))
+        self.assertFalse(ok("국립부경대", "교과성적우수인재·지역혁신인재전형", "자연계", 국어=3, 수학=6, 영어=3))   # 수학을 꼭 넣는다
+        self.assertFalse(ok("인제대", "의예·약학전형", "의예", 국어=1, 수학=1, 영어=1, 과학=3))
+        self.assertTrue(ok("인제대", "의예·약학전형", "의예", 국어=2, 수학=2, 영어=2, 과학=2))
+        self.assertIsNone(rule_of("일반·가야인재·지역인재전형", "", "가야대"))
+
     def test_cut_data_loaded(self):
         rows = ad.load_cuts()
         if not rows:
