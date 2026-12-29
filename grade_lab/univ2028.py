@@ -1,7 +1,7 @@
 """2028학년도 수시 학생부교과(학교장추천 등) 교과 점수 계산 — 2022 개정(5등급제) 졸업예정자. AI는 쓰지 않는다.
 
 원문: 각 대학 「2028학년도 대학입학전형 시행계획」(2026.3~4 공표). 쪽은 인쇄 쪽.
-부산대는 pnu.py에 따로 있다(탐구전형까지 계산).
+부산대는 pnu.py에(탐구전형까지 계산), 부산·울산·경남의 다른 대학은 univ2028_se.py에 따로 있다.
 
 세 가지로 나눈다.
   score : 원문에 등급별 점수표와 산출식이 있어 점수를 계산한다(고려대·연세대 A·서강대·성균관대 정량·이화여대·국민대·경북대).
@@ -57,7 +57,7 @@ def rows(sems) -> tuple[list[dict], list[str]]:
             if not r.get("credits") or r.get("liberal"):
                 continue
             ach = r.get("achievement") if r.get("achievement") in ("A", "B", "C", "D", "E") else None
-            out.append({"label": S["label"], "subject": r["subject"], "credits": r["credits"], "grade": g or None,
+            out.append({"label": S["label"], "year": S["grade"], "subject": r["subject"], "credits": r["credits"], "grade": g or None,
                         "ach": ach, "pe": bool(r.get("pe_arts")), "area": area_of(r),
                         "history": "한국사" in r["subject"], "kind": kind_of(r["subject"])})
     return out, notes
@@ -552,8 +552,9 @@ def build(sems) -> dict:
     R, notes = rows(sems)
     if not R:
         return {"ok": False, "notes": notes or ["반영할 학기말 성적이 아직 없습니다."], "by": {}}
+    import univ2028_se       # 이 파일의 도구를 쓰므로 여기서 부른다
     by = {}
-    for u, f in CALCS.items():
+    for u, f in {**CALCS, **univ2028_se.CALCS}.items():
         r = f(R)
         if r:
             by[u] = r

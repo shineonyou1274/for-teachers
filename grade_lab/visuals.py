@@ -208,15 +208,17 @@ def univ_rows(a, kyo=None, pnu_res=None, al=None) -> list[dict]:
                               "ok": bool(last and last["ok"]), "short": None if not last or last["ok"] else ln["short"]})
             d = {"univ": u, "type": kind, "name": r["name"], "lines": lines, "first": first, "score": "<span class='na'>—</span>"}
             k = (kyo or {}).get("by", {}).get(u)
-            if kind == "교과" and first:         # 교과 점수는 그 대학의 대표 교과전형 식으로 계산한 값이다
+            if kind == "교과" and k and r["name"] in k.get("cells", {}):      # 전형마다 식이 다른 대학
+                d["score"] = k["cells"][r["name"]]
+            elif kind == "교과" and (first or (k and k.get("same"))):         # 교과 점수는 그 대학의 대표 교과전형 식으로 계산한 값이다
                 if u == "부산대" and pnu_res and pnu_res.get("ok") and pnu_res.get("gyogwa"):
                     d["score"] = f"{pnu_res['gyogwa']['score']:.2f} / 80"
                 elif k and k["status"] == "score" and k["score"] is not None:
-                    d["score"] = f"{k['score']:.2f} / {k['max']:g}"
+                    d["score"] = f"{k['score']} / {k['max']:g}"
                 elif k and k["status"] == "score":      # 인문·자연마다 점수가 다른 대학(국민대·인천대·전북대)
                     d["score"] = "<span class='na'>계열별(대학 탭)</span>"
                 elif k and k["status"] == "avg":
-                    d["score"] = "<span class='na'>점수표 미공개</span>"
+                    d["score"] = f"<span class='na'>{k.get('label', '점수표 미공개')}</span>"
             s = [x for x in (al or {}).get("by_pane", {}).get(u) or [] if kind in x["track"]] if first else []
             d.update(near_n=sum(x["near_n"] for x in s), near_ok=sum(x["near_ok"] for x in s))
             out.append(d)

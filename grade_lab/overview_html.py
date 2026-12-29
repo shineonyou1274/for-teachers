@@ -397,7 +397,7 @@ def kyogwa_html(r):
     elif r["status"] == "part":
         big = "<div class='notice' style='margin:6px 0'>반영하는 과목이 아직 다 나오지 않아 합계 점수는 내지 않았습니다</div>"
     elif r["status"] == "avg":
-        big = "<div class='notice' style='margin:6px 0'>점수표 미공개 · 반영 과목 평균 등급만 보여 줍니다</div>"
+        big = f"<div class='notice' style='margin:6px 0'>{r.get('label', '점수표 미공개')} · 반영 과목 평균 등급만 보여 줍니다</div>"
     else:
         big = ""
     parts = "".join(f"<li><b>{E(k)}</b> {E(v)}</li>" for k, v in r["parts"])
