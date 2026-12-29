@@ -530,7 +530,7 @@ def admissions_html(a, pnu_res=None, kyo=None, al=None, table="", first=None):
             bits.append(f"<li><b>{E(g['r']['name'])}</b> {m}" + (f" · 지난 등록자 내신 범위 안 {good}개 학과" if g["units"] else "") + "</li>")
         return f"<ul style='margin:6px 0 0;padding-left:18px;font-size:13px'>{''.join(bits)}</ul>"
 
-    out = head + table + alumni_near_html(al) + "<div class='univbar' role='tablist' aria-label='대학'>"
+    out = head + table + alumni_near_html(al) + f"<h3 style='margin:20px 0 0'>대학 하나씩 보기</h3><p class='sub' style='margin:2px 0 -8px'>모의고사와 견준 수능 최저 등 자세한 자료가 있는 대학입니다. 교대와 과기원처럼 묶어 둔 것도 있습니다. 다른 대학은 바로 아래 '전국 대학'에 있습니다.</p>" + "<div class='univbar' role='tablist' aria-label='대학'>"
     first = first if first in _ad.UNIVS else _ad.UNIVS[0]
     by = {u: [g for g in a["groups"] if g["r"]["univ"] == u] for u in _ad.UNIVS}
     out += "".join(f"<button type='button' data-univ='{u}' aria-selected='{str(u == first).lower()}'>{u}</button>" for u in by) + "</div>" + univdata.finder_html()

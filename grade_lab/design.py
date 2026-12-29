@@ -39,9 +39,9 @@ input[type=file]::file-selector-button{font:inherit;font-size:14px;font-weight:6
 .apk b small,.ckpi b small{font-family:"Pretendard",sans-serif;font-size:14px;color:var(--muted);font-weight:500;margin-left:3px}
 
 /* 고르는 단추(거르기·차례·학년): 어느 화면에서나 같은 모양 */
-.ubar button,.kbar button,.uall button,.udata .chip2,.sortbar a,.bdchip,.sc .scbar button,.ufoldbar button,.gq a{font:inherit;font-size:13.5px;font-weight:600;line-height:1.5;padding:5px 13px;border:1px solid var(--line);border-radius:99px;background:var(--surface);color:var(--ink);text-decoration:none;cursor:pointer}
-:is(.ubar,.kbar,.uall,.sc .scbar) button:hover,.sortbar a:hover,.bdchip:hover,.gq a:hover,.ufoldbar button:hover{border-color:var(--ink-2)}
-:is(.ubar,.kbar,.uall,.sc .scbar) button[aria-pressed=true],.sortbar a.on,.bdchip.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.ubar button,.uflt button,.kbar button,.uall button,.udata .chip2,.sortbar a,.bdchip,.sc .scbar button,.ufoldbar button,.gq a{font:inherit;font-size:13.5px;font-weight:600;line-height:1.5;padding:5px 13px;border:1px solid var(--line);border-radius:99px;background:var(--surface);color:var(--ink);text-decoration:none;cursor:pointer}
+:is(.ubar,.uflt,.kbar,.uall,.sc .scbar) button:hover,.sortbar a:hover,.bdchip:hover,.gq a:hover,.ufoldbar button:hover{border-color:var(--ink-2)}
+:is(.ubar,.uflt,.kbar,.uall,.sc .scbar) button[aria-pressed=true],.sortbar a.on,.bdchip.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
 
 .ng{font-size:17px;color:var(--rose)}   /* 내신 등급 숫자 */
 /* 표: 머리는 바탕을 깔고 또렷하게. 등급 색 표(.mx)와 종이(.paper)는 제 모양을 쓴다 */

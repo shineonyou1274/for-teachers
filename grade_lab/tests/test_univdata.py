@@ -28,6 +28,13 @@ def bundle(path, sheets=SHEETS):
 
 
 class Data(unittest.TestCase):
+    def test_initial_and_panes(self):
+        self.assertEqual([univdata.initial(x) for x in ("가천대", "꽃동네대", "한양대", "KAIST")], ["ㄱ", "ㄱ", "ㅎ", "A~Z"])
+        self.assertTrue(all(univdata.initial(n) in (*univdata.INITIALS, "A~Z") for n, _, _ in univdata.univs()))
+        areas, names = univdata.panes()["교대"]                 # 여러 대학을 묶은 탭은 모든 권역에서 찾아진다
+        self.assertIn("진주교대", names)
+        self.assertIn("부산·울산·경남", areas)
+
     def setUp(self):
         self.tmp = tempfile.TemporaryDirectory(ignore_cleanup_errors=True)
         self.addCleanup(self.tmp.cleanup)
@@ -127,6 +134,9 @@ class Web(unittest.TestCase):
     def test_pages(self):
         h = self.get(self.hr, f"/student?uid={self.uid}")[1]
         self.assertIn("전국 대학", h)
+        self.assertNotIn("<button type='button' hidden data-u=", h)            # 처음부터 모두 보인다
+        self.assertEqual(h.count("<button type='button' data-u='"), len(univdata.univs()))
+        self.assertIn("data-all-univ", h)
         self.assertIn("data-u='창신대'", h)
         self.assertIn("대학 자료", self.get(self.math, "/univ")[1])
         self.assertIn("/form?k=univ", self.get(self.boss, "/upload")[1])

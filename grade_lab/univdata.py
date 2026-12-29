@@ -223,9 +223,10 @@ def known(name) -> bool:
 # ---------- 화면 ----------
 
 CSS = """
-.uall{margin:0 0 12px;padding:12px 14px;border:1px solid var(--line);border-radius:12px;background:var(--surface)}
-.uall .row{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-top:8px}
-.uall .names button{border-radius:9px;font-weight:500}.uall .names button.has{border-color:var(--navy);font-weight:700}
+.uall{scroll-margin-top:170px;margin:0 0 12px;padding:12px 14px;border:1px solid var(--line);border-radius:12px;background:var(--surface)}
+.uall>summary{cursor:pointer}.uall .row{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-top:8px}
+.uall .names{max-height:264px;overflow-y:auto;padding:2px}.uall .names button{border-radius:9px;font-weight:500}.uall .areas button,.uall .inits button{padding:4px 11px}:is(.uall,.uflt) button[aria-pressed=true] .na{color:inherit;opacity:.75}
+.uall .names button.has{border-color:var(--navy);font-weight:700}
 .uall input,.ufind input,.ufind select{font:inherit;font-size:14px;padding:8px 12px;border:1px solid var(--line);border-radius:10px;background:var(--surface);color:var(--ink);width:auto;max-width:100%}
 .udata details{margin-top:8px}.udata summary{cursor:pointer;font-size:14px}
 .gt{overflow:auto;max-height:560px;margin:6px 0 10px}.gt table{font-size:13px}.gt td,.gt th{padding:6px 8px;vertical-align:top}
@@ -295,21 +296,60 @@ def lazy_html(pane: str) -> str:
         f"<button type='button' class='btn' data-u='{E(n)}'>{E(n)}</button>" for n in names) + "</div><div class='udatabox'></div></div>")
 
 
+INITIALS = "ㄱㄴㄷㄹㅁㅂㅅㅇㅈㅊㅋㅌㅍㅎ"
+
+
+def initial(name: str) -> str:
+    """대학 이름의 첫소리(된소리는 예사소리로). 영문 이름은 'A~Z'."""
+    c = ord(name[0]) - 0xAC00 if name else -1
+    if not 0 <= c < 11172:
+        return "A~Z"
+    first = "ㄱㄲㄴㄷㄸㄹㅁㅂㅃㅅㅆㅇㅈㅉㅊㅋㅌㅍㅎ"[c // 588]
+    return {"ㄲ": "ㄱ", "ㄸ": "ㄷ", "ㅃ": "ㅂ", "ㅆ": "ㅅ", "ㅉ": "ㅈ"}.get(first, first)
+
+
+@lru_cache(maxsize=1)
+def panes() -> dict:
+    """자세한 탭 이름 → (권역들, 그 탭에 든 대학 이름들). 교대처럼 여러 대학을 묶은 탭도 거를 수 있게."""
+    out = {}
+    for n, a, p in univs():
+        if p:
+            xs, ns = out.setdefault(p, ([], []))
+            xs += [x for x in a if x not in xs]
+            ns.append(n)
+    return out
+
+
+def pick_html(cur="") -> str:
+    """전국 대학 단추 모음. 처음부터 모두 보이고 권역·가나다·이름으로 좁힌다. 학생 카드와 '대학 자료'가 함께 쓴다. cur: 지금 보는 대학."""
+    chip = lambda k, v, m: f"<button type='button' data-{k}='{v}' aria-pressed='false'>{v} <span class='na'>{m}</span></button>"  # noqa: E731
+    first = [initial(u) for u, _, _ in univs()]
+    areas = "<button type='button' data-a='' aria-pressed='true'>전체</button>" + "".join(chip("a", a, sum(a in x for _, x, _ in univs())) for a in AREAS)
+    inits = "<button type='button' data-i='' aria-pressed='true'>전체</button>" + "".join(chip("i", c, first.count(c)) for c in (*INITIALS, "A~Z") if c in first)
+    names = "".join(f"<button type='button' data-u='{E(u)}' data-i='{initial(u)}' data-areas='{E('|'.join(a))}'" + (f" class='has' data-pane='{E(p)}'" if p else "") + (" aria-pressed='true'" if u == cur else "") + f">{E(u)}</button>" for u, a, p in univs())
+    return (f"<div class='row areas' role='group' aria-label='권역'>{areas}</div><div class='row inits' role='group' aria-label='가나다'>{inits}</div>"
+            "<div class='row'><input type='search' aria-label='대학 이름으로 찾기' placeholder='대학 이름'><span class='sub cnt' role='status'></span></div>"
+            f"<div class='row names'>{names}</div>" + PICK_JS)
+
+
+PICK_JS = ("<script>(function(){const box=document.querySelector('.uall'),as=[...box.querySelectorAll('.areas button')],is=[...box.querySelectorAll('.inits button')],ns=[...box.querySelectorAll('.names button')],"
+           "q=box.querySelector('input'),cnt=box.querySelector('.cnt');let area='',ini='';"
+           "function show(){const w=q.value.trim().toLowerCase();let c=0;ns.forEach(b=>{const ok=(!w||b.dataset.u.toLowerCase().includes(w))&&(!area||b.dataset.areas.split('|').includes(area))&&(!ini||b.dataset.i===ini);b.hidden=!ok;c+=ok;});"
+           "as.forEach(b=>b.setAttribute('aria-pressed',b.dataset.a===area));is.forEach(b=>b.setAttribute('aria-pressed',b.dataset.i===ini));cnt.textContent=c?c+'곳':'맞는 대학이 없습니다. 권역이나 가나다를 전체로 바꿔 보세요.';}"
+           "as.forEach(b=>b.addEventListener('click',()=>{area=b.dataset.a;show();}));is.forEach(b=>b.addEventListener('click',()=>{ini=b.dataset.i;show();}));q.addEventListener('input',show);show();"
+           # 이름을 적고 Enter: 하나만 남았으면 그 대학을 연다
+           "q.addEventListener('keydown',e=>{if(e.key!=='Enter')return;e.preventDefault();const v=ns.filter(b=>!b.hidden),x=v.length===1?v[0]:v.find(b=>b.dataset.u===q.value.trim());if(x)x.click();});"
+           "document.addEventListener('ufind',e=>{area=e.detail.area;ini='';q.value=e.detail.name;show();box.scrollIntoView({block:'start',behavior:'smooth'});});"
+           "})();</script>")
+
+
 def finder_html() -> str:
-    """대학 탭 아래의 '전국 대학'. 권역을 고르거나 이름을 적으면 그 대학 단추가 나온다."""
-    n = len(univs())
-    chips = "".join(f"<button type='button' data-a='{a}' aria-pressed='false'>{a} <span class='na'>{sum(a in x for _, x, _ in univs())}</span></button>" for a in AREAS)
-    names = "".join(f"<button type='button' hidden data-u='{E(u)}' data-areas='{E('|'.join(a))}'" + (f" class='has' data-pane='{E(p)}'" if p else "") + f">{E(u)}</button>" for u, a, p in univs())
-    return (f"<div class='uall noprint'><b>전국 대학 {n}곳에서 찾기</b> <a class='sub' href='/univ'>여러 대학 견주기</a>"
-            "<p class='sub' style='margin:2px 0 0'>권역을 누르거나 이름을 적어 주세요. 진한 이름은 위 탭에 자세한 자료가 있는 대학입니다.</p>"
-            f"<div class='row areas'>{chips}<input type='search' aria-label='대학 이름으로 찾기' placeholder='대학 이름'></div>"
-            f"<div class='row names'>{names}</div></div>"
+    """대학 탭 아래의 '전국 대학'. 누르면 그 대학 자료가 바로 아래에 나온다."""
+    n, has = len(univs()), sum(bool(p) for _, _, p in univs())
+    return (f"<div class='uall noprint' id='uall'><b>전국 대학 {n}곳에서 찾기</b> <a class='sub' href='/univ'>여러 대학 견주기</a>"
+            f"<p class='sub' style='margin:2px 0 0'>진한 이름 {has}곳은 모의고사와 견준 수능 최저 등 자세한 자료가 있습니다. 나머지 대학은 학교에서 올린 대입 자료를 보여 줍니다.</p>{pick_html()}</div>"
             "<section class='univother' hidden></section>"
-            "<script>(function(){const box=document.querySelector('.uall'),as=[...box.querySelectorAll('.areas button')],ns=[...box.querySelectorAll('.names button')],"
-            "q=box.querySelector('input'),other=document.querySelector('.univother'),tabs=[...document.querySelectorAll('.univbar button')];let area='';"
-            "function show(){const w=q.value.trim();ns.forEach(b=>b.hidden=!((w&&b.dataset.u.toLowerCase().includes(w.toLowerCase()))||(!w&&area&&b.dataset.areas.split('|').includes(area))));"
-            "as.forEach(b=>b.setAttribute('aria-pressed',!w&&b.dataset.a===area));}"
-            "as.forEach(b=>b.addEventListener('click',()=>{q.value='';area=area===b.dataset.a?'':b.dataset.a;show();}));q.addEventListener('input',show);"
+            "<script>(function(){const ns=[...document.querySelectorAll('.uall .names button')],other=document.querySelector('.univother'),tabs=[...document.querySelectorAll('.univbar button')];"
             "function get(u,full,el){el.innerHTML=\"<p class='sub'>불러오는 중입니다…</p>\";"
             "fetch('/univ/part?u='+encodeURIComponent(u)+(full?'&full=1':'')).then(r=>{if(!r.ok||r.redirected)throw 0;return r.text();}).then(t=>{if(el.dataset.now===u)el.innerHTML=t;})"
             ".catch(()=>{if(el.dataset.now===u)el.innerHTML=\"<div class='notice'>불러오지 못했습니다. 화면을 새로 고친 뒤 다시 눌러 주세요.</div>\";});}"
@@ -330,13 +370,12 @@ def view(con, q: dict) -> str:
     if u and not known(u):
         near = [n for n, _, _ in univs() if u.strip().lower() in n.lower()]
         u = near[0] if len(near) == 1 else ""
-    names = "".join(f"<option value='{E(n)}'>" for n, _, _ in univs())
     opts = "".join(f"<option{' selected' if t == sec and not u else ''}>{E(t)}</option>" for t in ss)
-    top = ("<div class='card ufind' style='display:flex;gap:18px;flex-wrap:wrap'>"
-           f"<form method='get' action='/univ'><b>한 대학 보기</b><div style='display:flex;gap:6px;margin-top:6px'><input name='u' list='ulist' value='{E(u or q.get('u', ''))}' placeholder='대학 이름' aria-label='대학 이름'>"
-           f"<datalist id='ulist'>{names}</datalist><button class='btn' type='submit'>보기</button></div></form>"
+    top = (f"<details class='uall noprint' style='margin:0 0 12px'{'' if u or q.get('sec') else ' open'}><summary><b>{'다른 대학 고르기' if u else '한 대학 보기'}</b> <span class='sub'>전국 {len(univs())}곳 · 대학을 누르면 바로 열립니다</span></summary>{pick_html(u)}</details>"
+           "<div class='card ufind' style='display:flex;gap:18px;flex-wrap:wrap'>"
            f"<form method='get' action='/univ'><b>갈래별로 견주기</b><div style='display:flex;gap:6px;margin-top:6px'><select name='sec' aria-label='갈래'>{opts}</select>"
-           "<button class='btn' type='submit'>보기</button></div></form></div>")
+           "<button class='btn' type='submit'>보기</button></div></form></div>"
+           "<script>document.querySelectorAll('.uall .names button').forEach(b=>b.addEventListener('click',()=>{location.href='/univ?u='+encodeURIComponent(b.dataset.u);}));</script>")
     if u:
         return top + full_html(con, u)
     if q.get("u"):
