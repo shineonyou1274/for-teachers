@@ -99,5 +99,31 @@ class Update(unittest.TestCase):
         self.assertIn("update_token.txt", str(cm.exception))
 
 
+class TestToken(unittest.TestCase):
+    def deny(self, code, d):
+        import urllib.error
+
+        def op(req, timeout=0):
+            raise urllib.error.HTTPError(req.full_url, code, "x", {}, None)
+        with self.assertRaises(RuntimeError) as cm:
+            updater.download(Path(d), opener=op)
+        return str(cm.exception)
+
+    def test_reads_notepad_files(self):
+        for name, raw in (("update_token.txt", b"\xef\xbb\xbffake_key\r\n"), ("update_token.txt.txt", b"fake_key"),
+                          ("update_token.txt", "fake_key".encode("utf-16"))):
+            with tempfile.TemporaryDirectory() as d:
+                (Path(d) / name).write_bytes(raw)
+                self.assertEqual(updater._token(Path(d)), "fake_key")
+
+    def test_says_why(self):
+        with tempfile.TemporaryDirectory() as d:
+            self.assertIn(str(Path(d) / "update_token.txt"), self.deny(404, d))
+            (Path(d) / "update_token.txt").write_text("fake_key", encoding="utf-8")
+            self.assertIn("기한", self.deny(401, d))
+            self.assertIn("Contents", self.deny(404, d))
+            self.assertNotIn("fake_key", self.deny(401, d) + self.deny(404, d))
+
+
 if __name__ == "__main__":
     unittest.main()

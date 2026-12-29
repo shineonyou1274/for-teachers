@@ -57,15 +57,32 @@ def current_version() -> str:
         return ""
 
 
+# 윈도우가 확장자를 숨기면 'update_token.txt'라고 지은 이름이 실제로는 'update_token.txt.txt'가 된다
+TOKEN_FILES = ("update_token.txt", "update_token.txt.txt", "update_token")
+
+
 def _token(data_dir: Path | None):
-    for p in [data_dir / "update_token.txt"] if data_dir else []:
+    for name in TOKEN_FILES if data_dir else ():
         try:
-            t = p.read_text(encoding="utf-8").strip()
-            if t:
-                return t
-        except FileNotFoundError:
-            pass
+            raw = (data_dir / name).read_bytes()
+        except OSError:
+            continue
+        # 메모장은 앞에 표시(BOM)를 붙이거나 UTF-16으로 저장하기도 한다
+        t = raw.decode("utf-16" if raw[:2] in (b"\xff\xfe", b"\xfe\xff") else "utf-8-sig", "ignore").strip().strip("\"'").strip()
+        if t:
+            return t
     return os.environ.get("GRADE_LAB_UPDATE_TOKEN") or None
+
+
+def _denied(code, tok, data_dir) -> str:
+    """권한 문제의 까닭. 열쇠 글자는 화면에 내지 않는다."""
+    if not tok:
+        return ("새 버전을 받을 권한이 없습니다. 열쇠 파일을 찾지 못했습니다. 아래 자리에 update_token.txt가 있는지, 안에 열쇠가 적혀 있는지 확인해 주세요.\n"
+                f"  {(data_dir / TOKEN_FILES[0]) if data_dir else TOKEN_FILES[0]}")
+    if code == 401:
+        return "열쇠 파일은 찾았지만 GitHub가 열쇠를 받아 주지 않았습니다. 열쇠가 다 복사되지 않았거나, 기한이 지났거나, 지워진 열쇠입니다. 새로 만들어 넣어 주세요."
+    return (f"열쇠 파일은 찾았지만 이 열쇠로는 {REPO} 저장소를 볼 수 없습니다(오류 {code}). "
+            f"GitHub의 열쇠 설정에서 저장소에 {REPO}가 들어 있는지, Contents 권한이 Read-only인지 확인해 주세요.")
 
 
 def download(data_dir: Path | None = None, opener=urllib.request.urlopen) -> bytes:
@@ -90,7 +107,7 @@ def download(data_dir: Path | None = None, opener=urllib.request.urlopen) -> byt
             raise RuntimeError("학교 망의 보안 장비 때문에 새 버전을 받지 못했습니다(인증서 확인 실패). "
                                "새 압축 파일을 받아 프로그램 폴더를 바꿔 주세요. 성적 자료는 그대로 남습니다.") from e
         if code in (401, 403, 404):
-            raise RuntimeError("새 버전을 받을 권한이 없습니다. 저장소가 비공개라면 성적자료 폴더에 update_token.txt를 넣어 주세요.") from e
+            raise RuntimeError(_denied(code, tok, data_dir)) from e
         raise RuntimeError(f"인터넷에서 새 버전을 받지 못했습니다: {e}") from e
     if len(data) > MAX_ZIP:
         raise RuntimeError("받은 파일이 너무 큽니다. 업데이트를 멈췄습니다.")

@@ -289,9 +289,9 @@ def tab_html(d, uid, csrf=None) -> str:
              "학업역량": "성적은 '성적 한눈에'와 '내신 상세'에서 봅니다."}
     cards = ""
     for g, xs in groups.items():
-        cards += f"<div class='card'><b>{g}</b>" + (f"<p class='sub' style='margin:2px 0 0'>{notes[g]}</p>" if g in notes else "")
+        cards += f"<div class='card'><b class='sgk'>{g}</b>" + (f"<p class='sub' style='margin:8px 0 0'>{notes[g]}</p>" if g in notes else "")
         for x in xs:
-            cards += (f"<h4 class='sgh'>{x['name']}</h4>" + ("".join(_quote(q) for q in x["first"]) or "<p class='sub' style='margin:4px 0 0'>정한 낱말로는 찾지 못했습니다. 다른 말로 적혀 있을 수 있습니다.</p>")
+            cards += (f"<h4 class='sgh'><span>{x['name']}</span></h4>" + ("".join(_quote(q) for q in x["first"]) or "<p class='sub' style='margin:4px 0 0'>정한 낱말로는 찾지 못했습니다. 다른 말로 적혀 있을 수 있습니다.</p>")
                       + (f"<details class='sgd'><summary class='sub'>문장 {len(x['rest'])}개 더 보기</summary>{''.join(_quote(q) for q in x['rest'])}</details>" if x["rest"] else ""))
         cards += "</div>"
     out += f"<h3 style='margin-top:20px'>평가요소별로 모은 문장</h3><p class='sub'>대학이 함께 쓰는 서류 평가요소에 가까운 문장입니다. 문장 수가 많다고 더 좋은 것은 아닙니다.</p><div class='sgc'>{cards}</div>"
@@ -351,7 +351,9 @@ def delete(con, uid):
 CSS = """
 .sgq{margin:8px 0 0;padding:8px 12px;border-left:3px solid var(--line);font-size:14px;line-height:1.7;color:var(--ink-2)}
 .sgd{margin-top:8px;border-top:1px solid var(--line);padding-top:8px}.sgd summary{cursor:pointer;line-height:1.8}.sgd summary b{margin-right:4px}
-.sgh{margin:14px 0 0;font-size:14px}.sgt{margin:8px 0 4px;line-height:1.85;font-size:14.5px}.sgt mark{background:var(--warn-soft);color:var(--ink);padding:0 2px;border-radius:3px}
+.sgk{display:inline-block;padding:6px 16px;border-radius:99px;background:var(--rose);color:var(--bg);font-size:16px;line-height:1.5}
+.sgh{margin:18px 0 0;font-size:14.5px}.sgh span{display:inline-block;padding:3px 13px;border:1px solid var(--rose);border-radius:99px;background:var(--rose-soft);color:var(--rose-ink);line-height:1.6}
+.sgt{margin:8px 0 4px;line-height:1.85;font-size:14.5px}.sgt mark{background:var(--warn-soft);color:var(--ink);padding:0 2px;border-radius:3px}
 .sgo{margin:0;padding-left:20px}.sgo li{margin:0 0 14px;line-height:1.7}.sgo li:last-child{margin:0}
 .sgc{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,400px),1fr));gap:12px;align-items:start}
 """
