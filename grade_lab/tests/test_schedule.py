@@ -125,6 +125,19 @@ class Use(unittest.TestCase):
         h = schedule.home_html(cal, date(2027, 4, 29), lambda y: set())
         self.assertIn("진행 중", h)
         self.assertEqual(schedule.home_html(cal, date(2028, 3, 1), lambda y: set()), "")
+        self.assertIn("내일", schedule.home_html(cal, date(2027, 6, 2), lambda y: {3}))
+
+    def test_home_calendar_data(self):
+        import html
+        import json
+        import re
+        self.up(self.boss, {(3, 2): "입학식<b>'</script>", (6, 3): "3년 모의평가"})
+        cal = schedule.load(self.con)
+        h = schedule.home_html(cal, date(2027, 1, 5), lambda y: {1})
+        self.assertNotIn("입학식<b>", h)
+        d = json.loads(html.unescape(re.search(r"data-c='([^']*)'", h)[1]))
+        self.assertEqual((d["from"], d["to"], d["today"]), ("2027-01", "2028-02", "2027-01-05"))      # 오늘부터 그 학년도 2월까지
+        self.assertIn(["2027-06-03", "2027-06-03", "모의평가", "c1", "3학년"], d["ev"])               # 달력에는 모든 학년
         self.assertIn("2027학년도 학사일정", schedule.page_html(cal, date(2026, 12, 28)))     # 아직 시작하지 않은 학년도
 
 
