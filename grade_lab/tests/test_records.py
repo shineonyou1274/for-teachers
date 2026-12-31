@@ -186,6 +186,25 @@ class Server(unittest.TestCase):
         self.assertNotIn("<b>상담 기록</b>", html_)           # 다른 반 학생의 상담 기록은 보이지 않음
         self.assertEqual(self.post(self.hr, "/counsel", dict(counsel_form(), uid=self.uid2))[0], 403)
 
+    def test_home_puts_calendar_before_classes(self):
+        _, h, _ = self.get(self.hr, "/")
+        self.assertLess(h.index("학사일정 달력"), h.index("내가 맡은 반"))      # 좁은 화면에서도 달력이 반보다 먼저
+        self.assertIn("href='/schedule'", h)
+        self.assertNotIn("성적을 한눈에 읽고", h)                               # 소개 글은 로그인 전에만
+
+    def test_home_shows_every_class(self):
+        from unittest import mock
+        con = store.connect(self.db)
+        user = {"id": 1, "name": "가상", "csrf": "x", "is_admin": 0, "scope": "grade",
+                "assignments": [{"year": 2026, "kind": "담임", "grade": 2, "class": 11, "subject": None}, {"year": 2026, "kind": "학년", "grade": 2, "class": None, "subject": None}]}
+        try:
+            with mock.patch.object(app.insights, "classes", lambda c: [(2026, 2, k, 20) for k in range(1, 12)]):
+                h = app.view_home(con, user)
+        finally:
+            con.close()
+        self.assertEqual(h.count("class='myr'"), 11)                            # 여덟 반이 넘어도 빠지지 않는다
+        self.assertLess(h.index("2학년 11반"), h.index("2학년 1반"))              # 담임 반이 맨 앞
+
     def test_save_opinion_and_counsel(self):
         st, _, loc = self.post(self.hr, "/opinion", {"uid": self.uid, "year": 2026, "semester": 2, "kind": "담임", "subject": "", "text": "성실함"})
         self.assertEqual(st, 303)

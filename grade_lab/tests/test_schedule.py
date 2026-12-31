@@ -122,10 +122,13 @@ class Use(unittest.TestCase):
         names = lambda day, g: [e["text"] for e in schedule.upcoming(cal, day, lambda y: g, 3)]  # noqa: E731
         self.assertEqual(names(date(2027, 6, 1), {3}), ["모의평가", "보충", "2차 정기시험"])
         self.assertEqual(names(date(2027, 10, 9), set()), ["수능성적통지", "겨울 보충", "정시원서접수"])      # 쉬는 날은 빼고
-        h = schedule.home_html(cal, date(2027, 4, 29), lambda y: set())
+        h = schedule.soon_html(cal, date(2027, 4, 29), lambda y: set())
         self.assertIn("진행 중", h)
-        self.assertEqual(schedule.home_html(cal, date(2028, 3, 1), lambda y: set()), "")
-        self.assertIn("내일", schedule.home_html(cal, date(2027, 6, 2), lambda y: {3}))
+        self.assertIn("다가오는 일정이 없습니다", schedule.soon_html(cal, date(2028, 3, 1), lambda y: set()))
+        self.assertIn("id='calm'", schedule.month_html(cal, date(2028, 3, 1)))      # 다가오는 일정이 없어도 달력은 남는다
+        self.assertEqual(schedule.soon_html({}, date(2028, 3, 1), lambda y: set()), "")
+        self.assertIn("아직 올린 학사일정이 없습니다", schedule.month_html({}, date(2028, 3, 1)))
+        self.assertIn("내일", schedule.soon_html(cal, date(2027, 6, 2), lambda y: {3}))
 
     def test_home_calendar_data(self):
         import html
@@ -133,7 +136,7 @@ class Use(unittest.TestCase):
         import re
         self.up(self.boss, {(3, 2): "입학식<b>'</script>", (6, 3): "3년 모의평가"})
         cal = schedule.load(self.con)
-        h = schedule.home_html(cal, date(2027, 1, 5), lambda y: {1})
+        h = schedule.month_html(cal, date(2027, 1, 5))
         self.assertNotIn("입학식<b>", h)
         d = json.loads(html.unescape(re.search(r"data-c='([^']*)'", h)[1]))
         self.assertEqual((d["from"], d["to"], d["today"]), ("2027-01", "2028-02", "2027-01-05"))      # 오늘부터 그 학년도 2월까지

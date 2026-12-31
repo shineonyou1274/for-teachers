@@ -30,39 +30,36 @@ CSS = """
 .scl li:first-child{border-top:0}.scl time{color:var(--ink-2);font-variant-numeric:tabular-nums}.scl .dd{font-size:12.5px;color:var(--ink-2);white-space:nowrap}
 .scl .past{color:var(--muted)}.scl .past time{color:var(--muted)}.scl .k{display:inline-block;font-size:11.5px;font-weight:600;border-radius:5px;padding:0 6px;margin-right:6px}
 .scl .k.k1{background:var(--up-bg);color:var(--ink)}.scl .k.k2{background:var(--tag);color:var(--tag-ink)}.scl .g{font-size:12.5px;color:var(--ink-2);margin-left:6px;white-space:nowrap}.scl .off{color:var(--ink-2)}
-/* 첫 화면: 왼쪽은 한 장씩 뜯는 달력 모양의 다가오는 일정, 오른쪽은 달을 넘겨 보는 달력.
+/* 첫 화면: 위에는 한 장씩 뜯는 달력 모양의 다가오는 일정 한 줄, 아래 오른쪽에는 달을 넘겨 보는 달력.
    달력에서만 쓰는 색: 시험=네이비, 입시=로즈, 행사=청록, 휴일=빨강 글자 */
 :root{--cal1:var(--navy);--cal2:#bd3569;--cal0:#1b747b;--cal3:var(--bad);--cal0-soft:#e3f1f1}
 @media (prefers-color-scheme: dark){:root:not([data-theme="light"]){--cal2:var(--rose);--cal0:#5cc0c6;--cal0-soft:#16302f}}
 :root[data-theme="dark"]{--cal2:var(--rose);--cal0:#5cc0c6;--cal0-soft:#16302f}
-.calh{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:14px;align-items:stretch}
-.calh .card{margin:0;min-width:0}.calh .c0{--c:var(--cal0);--cs:var(--cal0-soft)}.calh .c1{--c:var(--cal1);--cs:var(--navy-soft)}.calh .c2{--c:var(--cal2);--cs:var(--rose-soft)}.calh .c3{--c:var(--cal3);--cs:transparent}
-.calup{display:flex;flex-direction:column}.calup ul{list-style:none;margin:0;padding:0;display:grid;gap:8px}
-.calup li{display:grid;grid-template-columns:58px minmax(0,1fr) auto;gap:14px;align-items:center;padding:8px 12px 8px 8px;border-radius:14px}
-.calup li:first-child{background:var(--cs)}
-.calleaf{display:block;text-align:center;border:1px solid var(--line);border-radius:10px;overflow:hidden;background:var(--surface);box-shadow:0 2px 5px rgba(24,35,58,.1)}
-.calleaf i{display:block;font-style:normal;font-size:12px;font-weight:700;line-height:20px;background:var(--c);color:var(--on-navy)}
-.calleaf b{display:block;font-family:"Noto Serif KR","Batang",serif;font-size:25px;line-height:32px;font-variant-numeric:tabular-nums}
-.calleaf small{display:block;font-size:11.5px;line-height:1;padding-bottom:6px;color:var(--ink-2)}
-.calup .t{font-weight:600;font-size:15.5px;line-height:1.45;word-break:keep-all;overflow-wrap:anywhere}.calup .s{display:block;font-size:13px;font-weight:400;color:var(--ink-2)}.calup .s b{color:var(--c)}
-.calup .d{font-size:13px;font-weight:700;color:var(--c);white-space:nowrap}.calup .d.hot{background:var(--c);color:var(--on-navy);border-radius:99px;padding:3px 11px}
-.calup p{margin:auto 0 0;padding:12px 8px 0;font-size:14px}
-.caltop{display:flex;align-items:center;gap:8px;margin-bottom:10px}.caltop h3{margin:0 auto 0 4px;font-family:"Noto Serif KR","Batang",serif;font-size:23px;line-height:1.3}
-.caltop button{font:inherit;font-weight:600;font-size:14px;height:38px;min-width:38px;padding:0 12px;border:1px solid var(--line);border-radius:99px;background:var(--surface);color:var(--ink);cursor:pointer}
+.c0{--c:var(--cal0);--cs:var(--cal0-soft)}.c1{--c:var(--cal1);--cs:var(--navy-soft)}.c2{--c:var(--cal2);--cs:var(--rose-soft)}.c3{--c:var(--cal3);--cs:transparent}
+.calup ul{list-style:none;margin:0;padding:6px;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px;background:var(--surface);border:1px solid var(--line);border-radius:14px}
+.calup li{display:grid;grid-template-columns:46px minmax(0,1fr);gap:11px;align-items:center;padding:7px 8px;border-radius:10px}.calup li:first-child{background:var(--cs)}
+.calleaf{display:block;text-align:center;border:1px solid var(--line);border-radius:9px;overflow:hidden;background:var(--surface);box-shadow:0 2px 5px rgba(24,35,58,.1)}
+.calleaf i{display:block;font-style:normal;font-size:11.5px;font-weight:700;line-height:18px;background:var(--c);color:var(--on-navy)}
+.calleaf b{display:block;font-family:"Noto Serif KR","Batang",serif;font-size:21px;line-height:26px;font-variant-numeric:tabular-nums}
+.calleaf small{display:block;font-size:11px;line-height:1;padding-bottom:4px;color:var(--ink-2)}
+.calup .t{font-weight:600;font-size:14.5px;line-height:1.35;word-break:keep-all;overflow-wrap:anywhere}.calup .s{display:block;font-size:12.5px;font-weight:400;color:var(--ink-2);margin-top:2px}.calup .s b{color:var(--c)}
+.calno{margin:0;font-size:14px;color:var(--ink-2)}#calm{padding:14px 16px}
+.caltop{display:flex;align-items:center;gap:6px;margin-bottom:8px}.caltop h3{margin:0 auto 0 4px;font-family:"Noto Serif KR","Batang",serif;font-size:20px;line-height:1.3}
+.caltop button{font:inherit;font-weight:600;font-size:14px;height:34px;min-width:34px;padding:0 11px;border:1px solid var(--line);border-radius:99px;background:var(--surface);color:var(--ink);cursor:pointer}
 .caltop button:hover:not(:disabled){border-color:var(--ink-2)}.caltop button:disabled{opacity:.4;cursor:default}
-.calwd,.calwk{display:grid;grid-template-columns:repeat(7,minmax(0,1fr))}.calwd{background:var(--navy);color:var(--on-navy);border-radius:10px;font-size:13px;font-weight:700;text-align:center;line-height:30px}
-.calwk{position:relative;grid-template-rows:31px 20px 20px 5px;border-bottom:1px solid var(--grid)}.calwk:last-child{border-bottom:0}
-.calwk button,.calwk .e{grid-row:1/-1;font:inherit;font-size:14px;font-variant-numeric:tabular-nums;border:0;background:none;color:var(--ink);padding:4px 0 0;display:flex;justify-content:center;align-items:flex-start;border-radius:9px;min-width:0}
+.calwd,.calwk{display:grid;grid-template-columns:repeat(7,minmax(0,1fr))}.calwd{background:var(--navy);color:var(--on-navy);border-radius:10px;font-size:13px;font-weight:700;text-align:center;line-height:26px}
+.calwk{position:relative;grid-template-rows:27px 17px 17px 2px;border-bottom:1px solid var(--grid)}.calwk:last-child{border-bottom:0}
+.calwk button,.calwk .e{grid-row:1/-1;font:inherit;font-size:14px;font-variant-numeric:tabular-nums;border:0;background:none;color:var(--ink);padding:2px 0 0;display:flex;justify-content:center;align-items:flex-start;border-radius:9px;min-width:0}
 .calwk button{cursor:pointer}.calwk button:hover{background:var(--sunk)}.calwk button[aria-pressed=true]{background:var(--sunk);box-shadow:inset 0 0 0 1.5px var(--ink-2)}
 .calwk .n{min-width:24px;height:24px;line-height:24px;border-radius:99px;text-align:center;padding:0 3px}.calwk .sun .n{color:var(--cal3)}.calwk .sat .n{color:var(--navy)}
 .calwk .today .n{background:var(--ink);color:var(--bg);font-weight:700}
-.calbar{pointer-events:none;align-self:start;height:18px;line-height:18px;margin:0 2px;padding:0 6px;border-radius:5px;background:var(--c);color:var(--on-navy);font-size:11.5px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0;z-index:1}
+.calbar{pointer-events:none;align-self:start;height:16px;line-height:16px;margin:0 1px;padding:0 4px;border-radius:5px;background:var(--c);color:var(--on-navy);font-size:11.5px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0;z-index:1}
 .calbar.c3{background:none;color:var(--c);text-align:center;padding:0}
 .calbar.l{border-top-left-radius:0;border-bottom-left-radius:0;margin-left:0}.calbar.r{border-top-right-radius:0;border-bottom-right-radius:0;margin-right:0}
-.calday{margin-top:10px;padding-top:10px;border-top:1px solid var(--line);font-size:14px;line-height:1.6;min-height:58px}.calday p{margin:0}.calday .o{display:flex;gap:8px;align-items:baseline}.calday .o::before{content:"";flex:none;width:9px;height:9px;border-radius:3px;background:var(--c)}
-.calkey{display:flex;gap:4px 14px;flex-wrap:wrap;font-size:12.5px;color:var(--ink-2);margin-top:10px}.calkey span::before{content:"";display:inline-block;width:9px;height:9px;border-radius:3px;background:var(--c);margin-right:5px}
-@media (max-width:900px){.calh{grid-template-columns:minmax(0,1fr)}}
-@media (max-width:560px){.calwk{grid-template-rows:31px 9px 9px 4px}.calbar{height:6px;padding:0;font-size:0}.caltop h3{font-size:20px}.calup li{gap:10px;padding-right:8px}}
+.calday{margin-top:6px;padding-top:8px;border-top:1px solid var(--line);font-size:13.5px;line-height:1.55}.calday p{margin:0}.calday .o{display:flex;gap:8px;align-items:baseline}.calday .o::before{content:"";flex:none;width:9px;height:9px;border-radius:3px;background:var(--c)}
+.calkey{display:flex;gap:4px 14px;flex-wrap:wrap;font-size:12.5px;color:var(--ink-2);margin-top:6px}.calkey span::before{content:"";display:inline-block;width:9px;height:9px;border-radius:3px;background:var(--c);margin-right:5px}
+@media (max-width:900px){.calup ul{grid-template-columns:repeat(auto-fit,minmax(190px,1fr))}}
+@media (max-width:560px){.calup ul{grid-template-columns:minmax(0,1fr);gap:0}.calup li:nth-child(n+4){display:none}.calwk{grid-template-rows:28px 8px 8px 3px}.calbar{height:6px;padding:0;font-size:0}}
 """
 
 
@@ -240,29 +237,38 @@ def _grades(e) -> str:
 
 
 def _leaf(e, today) -> str:
-    a = date.fromisoformat(e["start"])
+    a, b = date.fromisoformat(e["start"]), date.fromisoformat(e["end"])
     left = _left(e, today)
-    sub = " · ".join(x for x in (f"<b>{E(e['kind'])}</b>" if e["kind"] in ("시험", "입시") else "", _grades(e),
-                                 _span(e) if e["start"] != e["end"] else "") if x)
-    return (f"<li class='{KIND_CLASS.get(e['kind'], 'c0')}'><time class='calleaf' datetime='{e['start']}'><i>{a.month}월</i><b>{a.day}</b><small>{WD[a.weekday()]}요일</small></time>"
-            f"<span class='t'>{E(e['text'])}{f'<span class=s>{sub}</span>' if sub else ''}</span>"
-            f"<span class='d{' hot' if left in ('오늘', '진행 중') else ''}'>{'내일' if left == '1일 뒤' else left}</span></li>")
+    sub = " · ".join(x for x in (f"<b>{'내일' if left == '1일 뒤' else left}</b>", e["kind"] if e["kind"] in ("시험", "입시") else "", _grades(e),
+                                 f"{b.month}/{b.day}까지" if a != b else "") if x)
+    return (f"<li class='{KIND_CLASS.get(e['kind'], 'c0')}'><time class='calleaf' datetime='{e['start']}'><i>{a.month}월</i><b>{a.day}</b><small>{WD[a.weekday()]}</small></time>"
+            f"<span class='t'>{E(e['text'])}<span class='s'>{sub}</span></span></li>")
 
 
-def home_html(cal, today, grades_of) -> str:
-    """첫 화면: 다가오는 일정(맡은 학년)과 달을 넘겨 보는 달력(모든 학년)."""
-    ev = upcoming(cal, today, grades_of)
-    if not ev:
+def soon_html(cal, today, grades_of) -> str:
+    """첫 화면 맨 위: 맡은 학년의 다가오는 일정 다섯 개를 한 줄로."""
+    if not cal:
         return ""
-    data = {"today": today.isoformat(), "from": min(f"{min(cal)}-03", today.isoformat()[:7]), "to": f"{max(cal) + 1}-02",
+    ev = upcoming(cal, today, grades_of)
+    return ("<section class='calup'><div class='hh'><h2>다가오는 일정</h2><a href='/schedule'>학사일정 모두 보기</a></div>"
+            + (f"<ul>{''.join(_leaf(e, today) for e in ev)}</ul>" if ev else "<p class='calno'>올린 계획표에 다가오는 일정이 없습니다.</p>") + "</section>")
+
+
+def month_html(cal, today, can_upload=False) -> str:
+    """첫 화면 오른쪽: 달을 넘겨 보는 달력(모든 학년). 다가오는 일정이 없어도 지난 달을 볼 수 있게 늘 둔다."""
+    head = "<section class='hcal'><div class='hh'><h2>학사일정 달력</h2>"
+    if not cal:
+        how = "<a href='/upload'>자료 올리기</a>에서 연간 계획표 엑셀을 올리면" if can_upload else "관리자가 연간 계획표를 올리면"
+        return f"{head}</div><div class='card'><p class='calno'>아직 올린 학사일정이 없습니다. {how} 여기에 달력이 나옵니다.</p></div></section>"
+    now = today.isoformat()[:7]
+    data = {"today": today.isoformat(), "from": min(f"{min(cal)}-03", now), "to": max(f"{max(cal) + 1}-02", now),
             "ev": [[e["start"], e["end"], e["text"], KIND_CLASS.get(e["kind"], "c0"), _grades(e)]
                    for e in sorted((e for es in cal.values() for e in es), key=lambda e: (e["start"], e["kind"] == "휴일"))]}
-    return ("<h2>다가오는 일정</h2><div class='calh'><div class='card calup'><ul>" + "".join(_leaf(e, today) for e in ev)
-            + "</ul><p><a href='/schedule'>학사일정 모두 보기</a></p></div>"
+    return (f"{head}<span class='sub'>모든 학년</span></div>"
             f"<div class='card' id='calm' data-c='{E(json.dumps(data, ensure_ascii=False))}'><div class='caltop'><h3 aria-live='polite'></h3>"
             "<button type='button' data-m='0'>오늘</button><button type='button' data-m='-1' aria-label='이전 달'>‹</button><button type='button' data-m='1' aria-label='다음 달'>›</button></div>"
             "<div class='calwd' aria-hidden='true'>" + "".join(f"<span>{w}</span>" for w in "일월화수목금토") + "</div><div class='calg'></div>"
-            "<div class='calday' role='status'></div><div class='calkey'><span class='c1'>시험</span><span class='c2'>입시</span><span class='c0'>행사</span><span class='c3'>휴일</span></div></div></div>"
+            "<div class='calday' role='status'></div><div class='calkey'><span class='c1'>시험</span><span class='c2'>입시</span><span class='c0'>행사</span><span class='c3'>휴일</span></div></div></section>"
             + HOME_JS)
 
 

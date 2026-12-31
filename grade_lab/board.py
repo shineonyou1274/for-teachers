@@ -173,12 +173,13 @@ def today_html(boards) -> str:
         return ""
     many = len(boards) > 1
     xs = sorted(((*it, k) for k, bd in boards for it in today_items(bd)), key=lambda x: x[0])
-    more = " · ".join(f"<a href='/board?y={y}&g={g}&c={c}'>{f'{g}-{c} ' if many else ''}상담 진행판에서 모두 보기</a>" for (y, g, c), _ in boards)
+    more = " · ".join(f"<a href='/board?y={y}&g={g}&c={c}'>{f'{g}-{c} ' if many else ''}모두 보기</a>" for (y, g, c), _ in boards)
     lis = "".join(f"<li><a href='/student?uid={E(r['m']['uid'])}#records'><span><b>{E(r['m']['name'])}</b><small>{f'{k[1]}-{k[2]} ' if many else ''}{r['m']['number']}번</small></span>"
                   f"<span class='tag {tone}'>{t}</span></a></li>" for _, tone, t, r, k in xs[:TODAY])
     body = f"<ul class='tdl'>{lis}</ul>" if lis else "<p style='margin:8px 0 0'>확인일이 다가온 학생도, 오래 못 만난 학생도 없습니다.</p>"
     rest = f"그 밖에 {len(xs) - TODAY}명 · " if len(xs) > TODAY else ""
-    return (f"<h2>오늘 챙길 학생</h2><div class='card'><span class='sub'>확인일이 지났거나 다가온 학생, 아직 못 만난 학생, {LONG}일 넘게 못 만난 학생 차례입니다. {rest}{more}</span>{body}</div>")
+    return (f"<section class='htd'><div class='hh'><h2>오늘 챙길 학생</h2><span class='sub'>{rest}{more}</span></div><div class='card'>{body}"
+            f"<p class='sub'>확인일이 지났거나 다가온 학생, 아직 못 만난 학생, {LONG}일 넘게 못 만난 학생 차례입니다.</p></div></section>")
 
 
 CSS = """

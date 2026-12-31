@@ -166,18 +166,25 @@ PHONE_CSS = """
 .sbs td{padding:5px 10px}.sbs tr.sbt td{border-top:1px solid var(--line);padding-top:9px}.sbs tr:not(.sbt) td{border-top:0;padding-bottom:9px}
 .sbs{border-bottom:1px solid var(--line)}.sbs .sbj{display:block;white-space:nowrap}.sbs .sbj small{font-size:11.5px;color:var(--muted)}
 .sbs .sbk{color:var(--muted);font-size:12px;width:1%}.sbs .sbn{color:var(--rose);font-size:16px;margin:0 2px}.sbs .sbm{color:var(--navy);font-weight:600}
-.my{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,320px),1fr));gap:12px}
-.my .card{padding:18px 20px}.my h3{font-family:"Noto Serif KR","Batang",serif;font-size:22px;margin:0}.my h3 small{font-family:"Pretendard",sans-serif;font-size:13px;color:var(--muted);font-weight:400;margin-left:8px}
-.my dl{display:grid;grid-template-columns:auto 1fr;gap:6px 14px;margin:12px 0 14px;font-size:14px}.my dt{color:var(--muted)}.my dd{margin:0;font-weight:600}
-.my dd.warn{color:var(--warn)}.my .go{display:flex;gap:6px;flex-wrap:wrap}
+.hhead{display:flex;align-items:center;gap:4px 16px;flex-wrap:wrap;margin:-8px 0 18px}.hhead h1{font-size:28px;line-height:1.3;margin:0}.hhead p{margin:0;color:var(--muted);font-size:14px}.hhead .btn{margin-left:auto}
+.hh{display:flex;align-items:baseline;gap:4px 12px;flex-wrap:wrap;margin:0 0 8px}.hh h2{font-size:19px;line-height:1.4;margin:0}.hh>a,.hh>.sub{font-size:13.5px;margin:0 0 0 auto}
+.home{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-rows:auto 1fr;gap:18px 20px;align-items:start;margin-top:18px}
+.home>section{grid-column:1;min-width:0}.home>.hcal{grid-column:2;grid-row:1/span 2}.home .card{margin:0}
+.htd .card{padding:12px}.htd .card .tdl{grid-template-columns:repeat(2,minmax(0,1fr));margin:0}.htd .card>p.sub{margin:10px 2px 0;font-size:12.5px}.htd .tdl a{padding:9px 10px;gap:6px}.htd .tdl a>span{white-space:nowrap}.htd .tdl a>span:first-child{min-width:0;overflow:hidden;text-overflow:ellipsis}.htd .tdl small{margin-left:4px}.htd .tdl .tag{padding:2px 8px}.hcls .gh:first-child{margin-top:0}
+.my{display:grid;gap:12px}.my>.card{padding:14px 16px}.my h3{font-family:"Noto Serif KR","Batang",serif;font-size:20px;margin:0}.my h3 small{font-family:"Pretendard",sans-serif;font-size:13px;color:var(--muted);font-weight:400;margin-left:8px}
+.my dl{display:flex;flex-wrap:wrap;gap:8px 22px;margin:8px 0 12px;font-size:14px;line-height:1.45}.my dt{color:var(--muted);font-size:12.5px}.my dd{margin:0;font-weight:600}
+.my dd.warn,.my .mys.warn{color:var(--warn)}.my .go{display:flex;gap:6px;flex-wrap:wrap}.my .go .btn{padding:7px 12px}
+.my.card{padding:4px 16px;gap:0}.myr{display:grid;grid-template-columns:auto minmax(0,1fr) auto auto;gap:4px 12px;align-items:center;padding:9px 0;border-top:1px solid var(--line)}.myr:first-child{border-top:0}
+.myr h3{font-size:18px}.myr .mys{font-size:13.5px;color:var(--ink-2)}.myr .btn.pri{padding:6px 12px;justify-self:end}.myr summary{cursor:pointer;font-size:13.5px;color:var(--navy);padding:6px 0}.myr details[open]{grid-column:1/-1}
+@media (max-width:900px){.home{grid-template-columns:minmax(0,1fr);grid-template-rows:none}.home>section,.home>.hcal{grid-column:1;grid-row:auto}}
+@media (max-width:560px){.hhead{margin-top:0}.hhead h1{font-size:24px}.hhead p{order:3;width:100%;font-size:13px}.htd .card .tdl{grid-template-columns:minmax(0,1fr)}.myr{grid-template-columns:auto 1fr auto}.myr .mys{grid-column:1/-1;grid-row:2}}
 .btn,.classlist a,.tabbar button,.hm .nm{transition:background .12s,box-shadow .12s,border-color .12s,transform .12s}
-.classlist a:hover,.my .card:hover{border-color:var(--ink-2);box-shadow:0 2px 10px rgba(20,25,50,.07)}
+.classlist a:hover{border-color:var(--ink-2);box-shadow:0 2px 10px rgba(20,25,50,.07)}
 :focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 .hero{text-align:center;padding:7vh 0 26px;border-bottom:1px solid var(--line);margin-bottom:22px}
 .hero .eyebrow{letter-spacing:.2em;font-weight:700;color:var(--accent);margin:0;font-size:13px}
 .hero h1{font-size:clamp(34px,6vw,58px);margin:10px 0 10px;line-height:1.15}.hero .lead{color:var(--ink-2);font-size:17px;margin:0 auto;max-width:34em;word-break:keep-all;text-wrap:balance}
 .hero .go{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin:22px 0 0}.hero .go .btn{padding:12px 22px;font-size:16px}
-.hero.in{padding:3vh 0 22px}.hero.in .pts{display:none}.hero.in h1{font-size:clamp(30px,5vw,44px)}
 .hero .meta{color:var(--muted);font-size:13px;margin:14px 0 0;letter-spacing:.04em}
 .hero .pts{list-style:none;padding:0;margin:30px auto 0;display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px;max-width:860px;text-align:left}
 .hero .pts li{border-top:2px solid var(--ink);padding:10px 2px 0}.hero .pts li:nth-child(2){border-color:var(--s2)}.hero .pts li:nth-child(3){border-color:var(--s1)}
@@ -189,7 +196,7 @@ PHONE_CSS = """
 @media (max-width:640px){
   .top{gap:6px 10px;padding:8px 14px;flex-wrap:wrap}.top .brand{font-size:17px}.me span{display:none}.me{gap:10px;white-space:nowrap}.me a,.me .linkbtn{font-size:12.5px}
   .find{flex:1 1 60px;min-width:0}.find input[type=text]{width:100%;min-width:0;padding:4px 9px}
-  .nav{order:9;width:100%;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}.nav::-webkit-scrollbar{display:none}.nav a{padding:5px 8px;font-size:13px;white-space:nowrap}
+  .nav{order:9;width:100%;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}.nav::-webkit-scrollbar{display:none}.nav{gap:0 2px}.nav a{padding:5px 5px;font-size:13px;white-space:nowrap}
   .backbar{float:right;margin:-3px 0 4px 8px}.backbar a{display:none}.backbar .linkbtn{padding:3px 10px;font-size:12.5px}
   .wrap{padding-top:14px}
   .kpis,.ckpis{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:8px}
@@ -231,7 +238,7 @@ def page(title, body, crumb="", user=None, bar=""):
              "학교 안에서만 열립니다" if SHARED else "이 컴퓨터 안에서만 열립니다")
     nav = me = ""
     if user:
-        links = [("/classes", "반 고르기"), ("/univ", "대학 자료")]
+        links = [("/classes", "반 고르기"), ("/schedule", "학사일정"), ("/univ", "대학 자료")]
         if uploads.can_upload(user):
             links.append(("/upload", "자료 올리기"))
         if user["is_admin"] or any(x["kind"] in ("담임", "학년") for x in user.get("assignments", [])):
@@ -614,19 +621,19 @@ document.querySelectorAll('textarea').forEach(t => t.addEventListener('input', (
     return note + opinion + script + (promise.JS if past else ""), past, form
 
 
-def hero(con, user=None):
+def hero(con):
+    """로그인 전 첫 화면의 학교 소개."""
     sc = accounts.get_school(con)
     name = sc["name"] or "성적 상담실"
     line = sc["line"] or "성적을 한눈에 읽고, 상담을 이어 적고, 진학을 함께 준비합니다."
-    go = ("<a class='btn pri' href='/classes'>학급 들어가기</a>"
-          + ("" if user else "<a class='btn' href='/login'>선생님 로그인</a>"))
+    go = "<a class='btn pri' href='/classes'>학급 들어가기</a><a class='btn' href='/login'>선생님 로그인</a>"
     cl = insights.classes(con)
     meta = ""
     if cl:
         ty = max(r[0] for r in cl)
         now_ = [r for r in cl if r[0] == ty]
         meta = f"<p class='meta'>{ty}학년도 · {len({r[1] for r in now_})}개 학년 · {len(now_)}개 학급</p>"
-    return (f"<section class='hero{' in' if user else ''}'><p class='eyebrow'>{'성적 상담실' if sc['name'] else '성적 분석 · 상담'}</p><h1>{E(name)}</h1>"
+    return (f"<section class='hero'><p class='eyebrow'>{'성적 상담실' if sc['name'] else '성적 분석 · 상담'}</p><h1>{E(name)}</h1>"
             f"<p class='lead'>{E(line)}</p><div class='go'>{go}</div>{meta}"
             "<ul class='pts'><li><b>성적 한눈에</b><span>내신과 모의고사를 한 장에 모아 흐름을 봅니다</span></li>"
             "<li><b>상담 이어 적기</b><span>누구를 만났고 무엇을 약속했는지 남깁니다</span></li>"
@@ -671,9 +678,48 @@ def view_classes(con, user=None):
     return page("반 고르기", body, crumb="<a href='/'>처음</a> › 학급 들어가기", user=user)
 
 
+def home_head(con, rows):
+    """로그인한 뒤의 첫 화면 머리: 학교 이름과 오늘 날짜 한 줄. 매일 쓰는 것이 바로 보이도록 소개 글은 로그인 전 화면에만 둔다."""
+    d = date.today()
+    meta = [f"{d.year}년 {d.month}월 {d.day}일 {'월화수목금토일'[d.weekday()]}요일"]
+    if rows:
+        now_ = [r for r in rows if r[0] == max(r[0] for r in rows)]
+        meta.append(f"{now_[0][0]}학년도 · {len({r[1] for r in now_})}개 학년 · {len(now_)}개 학급")
+    return (f"<div class='hhead'><h1>{E(accounts.get_school(con)['name'] or '성적 상담실')}</h1><p>{' · '.join(meta)}</p>"
+            "<a class='btn' href='/classes'>학급 들어가기</a></div>")
+
+
+def my_class_card(con, user, r, todo, hr, short):
+    """내가 맡은 반 한 칸. short: 반이 많을 때는 '성적 지도'만 내놓고 나머지는 '더 보기'에 접는다."""
+    y, g, c, n = r
+    members = insights.class_members(con, y, g, c)
+    exs = [e for e in insights.exams(con) if e["year"] == y and e["grade"] == g]
+    seen = [m for m in members if accounts.can_see_counsels(con, user, m["uid"])]
+    facts = [("최근 모의고사", exs[-1]["label"] if exs else "아직 없음", "")]
+    if seen:
+        bd = board.build(con, seen, y)
+        if (y, g, c) in hr:
+            todo.append(((y, g, c), bd))
+        facts.append(("상담", f"{bd['met']}/{bd['n']}명 만남" + (f" · 확인일 지남 {bd['due']}명" if bd["due"] else ""), "warn" if bd["due"] else ""))
+        facts.append(("학생 조사", f"{bd['survey']}명 저장 · {bd['n'] - bd['survey']}명 남음" if bd["survey"] < bd["n"] else f"{bd['n']}명 모두 저장", ""))
+    q = f"y={y}&g={g}&c={c}"
+    name = f"<h3>{g}학년 {c}반<small>{n}명</small></h3>"
+    main = f"<a class='btn pri' href='/class?{q}'>성적 지도</a>"
+    dl = "<dl>" + "".join(f"<div><dt>{E(k)}</dt><dd class='{cl}'>{E(v)}</dd></div>" for k, v, cl in facts) + "</dl>"
+    links = (f"<a class='btn' href='/stats?{q}'>통계</a>"
+             + (f"<a class='btn' href='/board?{q}'>상담 진행판</a><a class='btn' href='/survey?{q}'>학생 조사</a>" if seen else "")
+             + (f"<a class='btn' href='/applied?{q}'>지원 · 결과</a>" if seen and g == 3 else "") + f"<a class='btn' href='/print?{q}'>인쇄</a>")
+    if short:
+        state = f"<span class='mys {facts[1][2]}'>{E(facts[1][1])}</span>" if seen else f"<span class='mys'>{E(facts[0][1])}</span>"
+        return f"<div class='myr'>{name}{state}{main}<details><summary>더 보기</summary>{dl}<div class='go'>{links}</div></details></div>"
+    return f"<div class='card'><div class='myh'>{name}</div>{dl}<div class='go'>{main}{links}</div></div>"
+
+
 def view_home(con, user):
-    rows = accounts.visible_classes(con, user, insights.classes(con))
-    body = hero(con, user)
+    """첫 화면. 넓은 화면: 다가오는 일정 한 줄 아래 왼쪽은 챙길 학생과 반, 오른쪽은 달력. 좁은 화면: 일정, 챙길 학생, 달력, 반 차례."""
+    every = insights.classes(con)
+    rows = accounts.visible_classes(con, user, every)
+    body = home_head(con, every)
     todo = forms.left(con) if user["is_admin"] else 0
     if todo:
         body += f"<div class='notice'><b>처음 설정</b>에서 꼭 할 일이 {todo}가지 남았습니다. <a href='/admin/setup'>처음 설정 열기</a></div>"
@@ -681,44 +727,38 @@ def view_home(con, user):
         y, n = forms.year_left(con)
         if n:
             body += f"<div class='notice'><b>{y}학년도 새 학년 준비</b>에서 남은 일이 {n}가지 있습니다. <a href='/admin/newyear'>새 학년 준비 열기</a></div>"
+    today_, classes_ = "", ""
     if not rows:
-        msg = ("아직 저장된 자료가 없습니다. 먼저 명부와 통지표를 넣어 주세요." if not insights.classes(con) else
+        msg = ("아직 저장된 자료가 없습니다. 먼저 명부와 통지표를 넣어 주세요." if not every else
                "선생님께 맡겨진 학년이 아직 없습니다. 관리자(정보부장)에게 담임·교과·학년 배정을 요청해 주세요.")
-        return page("성적 상담실", body + f"<div class='notice'>{msg}</div>", user=user)
-    mine = accounts.my_classes(user)
-
-    def is_mine(y, g, c):
-        return (y, g, c) in mine or (y, g, None) in mine
-    this_year = max(r[0] for r in rows)
-    mine_rows = [r for r in rows if is_mine(r[0], r[1], r[2]) and r[0] == this_year]
-    if mine_rows:
-        cards, todo_, hr = "", [], {(a["year"], a["grade"], a["class"]) for a in user["assignments"] if a["kind"] == "담임"}
-        for y, g, c, n in mine_rows[:8]:
-            members = insights.class_members(con, y, g, c)
-            exs = [e for e in insights.exams(con) if e["year"] == y and e["grade"] == g]
-            seen = [m for m in members if accounts.can_see_counsels(con, user, m["uid"])]
-            rows_ = [("최근 모의고사", exs[-1]["label"] if exs else "아직 없음", "")]
-            if seen:
-                bd = board.build(con, seen, y)
-                if (y, g, c) in hr:
-                    todo_.append(((y, g, c), bd))
-                rows_.append(("상담", f"{bd['met']}/{bd['n']}명 만남" + (f" · 확인일 지남 {bd['due']}명" if bd["due"] else ""), "warn" if bd["due"] else ""))
-                rows_.append(("학생 조사", f"{bd['survey']}명 저장 · {bd['n'] - bd['survey']}명 남음" if bd["survey"] < bd["n"] else f"{bd['n']}명 모두 저장", ""))
-            q = f"y={y}&g={g}&c={c}"
-            cards += (f"<div class='card'><h3>{g}학년 {c}반<small>{n}명</small></h3><dl>"
-                      + "".join(f"<dt>{E(k)}</dt><dd class='{cl}'>{E(v)}</dd>" for k, v, cl in rows_)
-                      + f"</dl><div class='go'><a class='btn pri' href='/class?{q}'>성적 지도</a><a class='btn' href='/stats?{q}'>통계</a>"
-                      + (f"<a class='btn' href='/board?{q}'>상담 진행판</a><a class='btn' href='/survey?{q}'>학생 조사</a>" if seen else "")
-                      + (f"<a class='btn' href='/applied?{q}'>지원 · 결과</a>" if seen and g == 3 else "") + f"<a class='btn' href='/print?{q}'>인쇄</a></div></div>")
-        body += board.today_html(todo_) + f"<h2>내가 맡은 반</h2><div class='my'>{cards}</div>"
-    body += schedule.home_html(schedule.load(con), date.today(), lambda y: {a["grade"] for a in user["assignments"] if a["year"] == y})
-    if user["is_admin"]:
-        who = "관리자는 전교생을 봅니다"
-    elif user.get("scope") == "all":
-        who = "모든 선생님이 전교생을 볼 수 있습니다"
+        classes_ = f"<section class='hcls'><div class='hh'><h2>학급</h2></div><div class='notice'>{msg}</div></section>"
     else:
-        who = "선생님이 맡은 학년의 학생을 볼 수 있습니다(지난해 맡았던 학년의 학생 포함)"
-    body += f"<p class='sub' style='margin-top:14px'>{who}. 다른 반은 <a href='/classes'>학급 들어가기</a>에서 고릅니다. 누가 어느 학생을 열었는지는 기록됩니다.</p>"
+        mine = accounts.my_classes(user)
+        this_year = max(r[0] for r in rows)
+        hr = {(a["year"], a["grade"], a["class"]) for a in user["assignments"] if a["kind"] == "담임"}
+        now_ = [r for r in rows if r[0] == this_year]
+        my = sorted((r for r in now_ if (r[0], r[1], r[2]) in mine or (r[0], r[1], None) in mine), key=lambda r: (r[0], r[1], r[2]) not in hr)
+        if my:
+            boards, short = [], len(my) > 2
+            cards = "".join(my_class_card(con, user, r, boards, hr, short) for r in my)
+            today_ = board.today_html(boards)
+            classes_ = f"<section class='hcls'><div class='hh'><h2>내가 맡은 반</h2></div><div class='my{' card' if short else ''}'>{cards}</div></section>"
+        else:
+            tiles = "".join(f"<h3 class='gh'>{g}학년</h3><div class='classlist'>"
+                            + "".join(f"<a href='/class?y={y}&g={k}&c={c}'><b>{k}학년 {c}반</b><span>{n}명</span></a>" for y, k, c, n in now_ if k == g) + "</div>"
+                            for g in sorted({r[1] for r in now_}))
+            classes_ = f"<section class='hcls'><div class='hh'><h2>학급</h2><span class='sub'>{this_year}학년도</span></div><div class='card'>{tiles}</div></section>"
+    cal = schedule.load(con)
+    body += schedule.soon_html(cal, date.today(), lambda y: {a["grade"] for a in user["assignments"] if a["year"] == y})
+    body += f"<div class='home'>{today_}{schedule.month_html(cal, date.today(), bool(user['is_admin']))}{classes_}</div>"
+    if rows:
+        if user["is_admin"]:
+            who = "관리자는 전교생을 봅니다"
+        elif user.get("scope") == "all":
+            who = "모든 선생님이 전교생을 볼 수 있습니다"
+        else:
+            who = "선생님이 맡은 학년의 학생을 볼 수 있습니다(지난해 맡았던 학년의 학생 포함)"
+        body += f"<p class='sub' style='margin-top:14px'>{who}. 다른 반은 <a href='/classes'>학급 들어가기</a>에서 고릅니다.</p>"
     return page("성적 상담실", body, user=user)
 
 
